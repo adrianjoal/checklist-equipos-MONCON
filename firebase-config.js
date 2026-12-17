@@ -5,7 +5,7 @@
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyD8_tMLwstGOnxdDk70t1ddq2j-8nGzOKc",
   authDomain: "checklist-equipos-moncon.firebaseapp.com",
-  databaseURL: "https://checklist-equipos-moncon-default-rtdb.firebaseio.com", // verifica en Realtime Database > Datos
+  databaseURL: "https://checklist-equipos-moncon-default-rtdb.firebaseio.com",
   projectId: "checklist-equipos-moncon",
   storageBucket: "checklist-equipos-moncon.firebasestorage.app",
   messagingSenderId: "753802111891",
