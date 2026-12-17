@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B2A5B">
+<title>Control de Equipos – Checklist</title>
+<style>
+:root{--azul:#0B2A5B;--azul2:#16408a;--rojo:#C8102E;--ok:#1b8a4b;--warn:#d98a00;--bg:#f2f5fa;--card:#fff;--tx:#18222f;--mut:#667488;--bd:#d9e0ec;--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);font-size:16px}
+button,input,select,textarea{font:inherit}
+.hide{display:none!important}
+header.top{background:var(--azul);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;border-bottom:3px solid var(--rojo)}
+header.top h1{font-size:1rem;margin:0;flex:1;line-height:1.2}
+header.top small{display:block;font-weight:400;opacity:.8;font-size:.72rem}
+.badge{font-size:.7rem;padding:3px 8px;border-radius:99px;background:#fff;color:var(--azul);font-weight:700;text-transform:uppercase}
+.badge.manager{background:var(--rojo);color:#fff}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;background:#fff;padding:6px 8px;border-bottom:1px solid var(--bd);position:sticky;top:58px;z-index:19}
+nav.tabs button{flex:1 0 auto;border:0;background:none;padding:10px 14px;border-radius:10px;font-weight:600;color:var(--mut);cursor:pointer;white-space:nowrap}
+nav.tabs button.on{background:var(--azul);color:#fff}
+main{max-width:980px;margin:0 auto;padding:14px 12px 90px}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(11,42,91,.08);border:1px solid var(--bd)}
+.card h2,.card h3{margin:0 0 10px;color:var(--azul);font-size:1.05rem}
+label.f{display:block;font-size:.82rem;font-weight:600;color:var(--mut);margin:10px 0 4px}
+input[type=text],input[type=password],input[type=date],select,textarea{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:#fff;color:var(--tx)}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--azul2);border-color:var(--azul2)}
+.btn{border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer;background:var(--azul);color:#fff}
+.btn.red{background:var(--rojo)}.btn.ghost{background:#e8edf6;color:var(--azul)}.btn.ok{background:var(--ok)}
+.btn.sm{padding:7px 11px;font-size:.85rem}.btn.full{width:100%}.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:#fff;border:1px solid var(--bd);border-radius:var(--r);padding:12px;text-align:center}
+.kpi b{display:block;font-size:1.8rem;color:var(--azul)}.kpi.bad b{color:var(--rojo)}.kpi span{font-size:.78rem;color:var(--mut)}
+.muted{color:var(--mut);font-size:.85rem}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.74rem;font-weight:700;color:#fff}
+.p-op{background:var(--ok)}.p-obs{background:var(--warn)}.p-fs{background:var(--rojo)}.p-pen{background:#7a8699}
+.login{max-width:420px;margin:7vh auto 0;padding:0 14px}
+.login .logo{text-align:center;margin-bottom:14px;color:var(--azul)}
+.login .logo h1{margin:6px 0 0;font-size:1.4rem}.login .logo div{height:5px;width:90px;background:var(--rojo);margin:8px auto;border-radius:3px}
+.msg{padding:10px 12px;border-radius:10px;font-size:.9rem;margin:10px 0}.msg.err{background:#fde8eb;color:#8d0c20}.msg.inf{background:#e6eefc;color:var(--azul)}.msg.ok{background:#e1f5e9;color:#0f6a37}
+.item{border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px}
+.item.crit{border-left:5px solid var(--rojo)}
+.item .t{font-weight:600;margin-bottom:8px}
+.seg{display:flex;gap:6px}.seg button{flex:1;border:2px solid var(--bd);background:#fff;border-radius:10px;padding:10px 0;font-weight:700;color:var(--mut);cursor:pointer}
+.seg button.ok.on{background:var(--ok);border-color:var(--ok);color:#fff}.seg button.falla.on{background:var(--rojo);border-color:var(--rojo);color:#fff}.seg button.na.on{background:#7a8699;border-color:#7a8699;color:#fff}
+.item input.cm{margin-top:8px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px}
+.thumb{position:relative}.thumb img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--bd);cursor:zoom-in}
+.thumb button{position:absolute;top:4px;right:4px;border:0;background:var(--rojo);color:#fff;border-radius:99px;width:26px;height:26px;font-weight:700}
+canvas#firma{width:100%;height:170px;border:2px dashed var(--azul2);border-radius:12px;background:#fff;touch-action:none;display:block}
+table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--bd);vertical-align:top}th{color:var(--mut);font-size:.75rem;text-transform:uppercase}
+.tablewrap{overflow-x:auto}
+tr.click{cursor:pointer}tr.click:hover{background:#f0f4fb}
+.modal{position:fixed;inset:0;background:rgba(10,20,40,.6);z-index:50;overflow:auto;padding:12px}
+.modal .box{background:#fff;max-width:760px;margin:0 auto;border-radius:var(--r);padding:16px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--azul);color:#fff;padding:12px 18px;border-radius:12px;z-index:90;max-width:90%;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;display:flex;align-items:center;justify-content:center}.lightbox img{max-width:96%;max-height:96%}
+.stickybar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--bd);padding:10px 12px;z-index:15}.stickybar .in{max-width:980px;margin:0 auto}
+@media print{header.top,nav.tabs,.noprint,.stickybar,.toast{display:none!important}.modal{position:static;background:none;padding:0}.modal .box{box-shadow:none;max-width:none}body{background:#fff}main>*:not(.modal){display:none}}
+</style>
+</head>
+<body>
+<div id="boot" class="login"><div class="card"><p class="muted">Cargando…</p></div></div>
+<div id="auth" class="login hide"></div>
+<div id="app" class="hide">
+  <header class="top"><h1 id="hTitulo"></h1><span id="hRol" class="badge"></span><button class="btn sm ghost" id="btnSalir">Salir</button></header>
+  <nav class="tabs" id="tabs"></nav>
+  <main id="view"></main>
+</div>
+<div id="modalRoot"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

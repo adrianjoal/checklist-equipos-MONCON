@@ -1,0 +1,41 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "users": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/rol').val() === 'manager' && root.child('users/' + auth.uid + '/estado').val() === 'activo'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "(auth != null && auth.uid === $uid && !data.exists() && newData.child('rol').val() === 'invitado' && newData.child('estado').val() === 'pendiente') || (auth != null && root.child('users/' + auth.uid + '/rol').val() === 'manager' && root.child('users/' + auth.uid + '/estado').val() === 'activo')"
+      }
+    },
+
+    "activos": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/estado').val() === 'activo'",
+      ".write": "auth != null && root.child('users/' + auth.uid + '/rol').val() === 'manager' && root.child('users/' + auth.uid + '/estado').val() === 'activo'"
+    },
+
+    "registros": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/rol').val() === 'manager' && root.child('users/' + auth.uid + '/estado').val() === 'activo'",
+      ".write": "auth != null && root.child('users/' + auth.uid + '/rol').val() === 'manager' && root.child('users/' + auth.uid + '/estado').val() === 'activo'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && root.child('users/' + auth.uid + '/estado').val() === 'activo'",
+        "$id": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && newData.child('uid').val() === auth.uid && root.child('users/' + auth.uid + '/estado').val() === 'activo'"
+        }
+      }
+    },
+
+    "fotos": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/rol').val() === 'manager' && root.child('users/' + auth.uid + '/estado').val() === 'activo'",
+      ".write": "auth != null && root.child('users/' + auth.uid + '/rol').val() === 'manager' && root.child('users/' + auth.uid + '/estado').val() === 'activo'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && root.child('users/' + auth.uid + '/estado').val() === 'activo'",
+        "$id": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('users/' + auth.uid + '/estado').val() === 'activo'"
+        }
+      }
+    }
+  }
+}
