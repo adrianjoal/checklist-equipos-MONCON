@@ -9,6 +9,8 @@ const hoy0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getT
 
 /* ---------- Catálogos ---------- */
 const TIPOS = { vibraciones: 'Vibraciones mecánicas', termografia: 'Termografía', end: 'Ensayos no destructivos', lubricantes: 'Lubricantes', informatica: 'Computador / pantalla / TV', mobiliario: 'Mobiliario y sala', otro: 'Otro' };
+const FAENAS = { colorados: 'Mina Los Colorados', pellets: 'Planta de Pellets' };
+const ROLES = { invitado: 'Invitado', intermedio: 'Intermedio', manager: 'Manager' };
 const ESTADOS = { operativo: ['Operativo', 'p-op'], observaciones: ['Operativo con observaciones', 'p-obs'], fuera: ['Fuera de servicio', 'p-fs'] };
 
 // fase: 'ambas' | 'antes' | 'despues'   crit: ítem crítico para la seguridad
@@ -68,6 +70,10 @@ const configurado = cfg.apiKey && !/PEGA_AQUI/.test(cfg.apiKey) && !/TU-PROYECTO
 let auth, db, secApp;
 const S = { user: null, perfil: null, registrando: false, tab: null, activos: {}, registros: null, usuarios: null, listeners: [] };
 const esManager = () => S.perfil && S.perfil.rol === 'manager';
+const esIntermedio = () => S.perfil && S.perfil.rol === 'intermedio';
+const verTodo = () => esManager() || esIntermedio();   // ve registros de toda la faena
+const fp = (x) => 'faenas/' + S.faena + '/' + x;     // ruta dentro de la faena activa
+const optsFaena = (sel, conTodas) => Object.entries(FAENAS).map(([k, n]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${n}</option>`).join('') + (conTodas ? `<option value="todas" ${sel === 'todas' ? 'selected' : ''}>Todas las faenas</option>` : '');
 const emailDe = (u) => u + '@' + (OPT.dominioInterno || 'checklist-equipos.app');
 const normUser = (u) => String(u || '').trim().toLowerCase();
 const userOk = (u) => /^[a-z0-9._-]{3,30}$/.test(u);
@@ -110,20 +116,22 @@ function pantallaRegistro(msg) {
     <p class="muted">Un manager debe validar tu cuenta antes de que puedas ingresar.</p>
     ${msg ? `<div class="msg err">${esc(msg)}</div>` : ''}
     <label class="f">Nombre completo</label><input type="text" id="rNom">
+    <label class="f">Faena</label><select id="rFae"><option value="">— Selecciona —</option>${optsFaena('')}</select>
     <label class="f">Usuario (3-30: letras, números, . _ -)</label><input type="text" id="rUser" autocapitalize="none" autocorrect="off">
     <label class="f">Clave (mínimo 6 caracteres)</label><input type="password" id="rPass" autocomplete="new-password">
     <p></p><button class="btn full" id="rGo">Enviar solicitud</button>
     <p class="muted" style="text-align:center"><a href="#" id="rBack">Volver</a></p></div>`;
   $('#rBack').onclick = (e) => { e.preventDefault(); pantallaLogin(); };
   $('#rGo').onclick = async () => {
-    const nom = $('#rNom').value.trim(), u = normUser($('#rUser').value), p = $('#rPass').value;
+    const nom = $('#rNom').value.trim(), u = normUser($('#rUser').value), p = $('#rPass').value, fae = $('#rFae').value;
     if (nom.length < 3) return pantallaRegistro('Ingresa tu nombre completo.');
+    if (!FAENAS[fae]) return pantallaRegistro('Selecciona tu faena.');
     if (!userOk(u)) return pantallaRegistro('Usuario no válido.');
     if (p.length < 6) return pantallaRegistro('La clave debe tener al menos 6 caracteres.');
     $('#rGo').disabled = true; S.registrando = true;
     try {
       const cr = await auth.createUserWithEmailAndPassword(emailDe(u), p);
-      await db.ref('users/' + cr.user.uid).set({ username: u, nombre: nom, rol: 'invitado', estado: 'pendiente', creado: firebase.database.ServerValue.TIMESTAMP });
+      await db.ref('users/' + cr.user.uid).set({ username: u, nombre: nom, rol: 'invitado', faena: fae, estado: 'pendiente', creado: firebase.database.ServerValue.TIMESTAMP });
       await auth.signOut(); S.registrando = false;
       pantallaLogin('Solicitud enviada. Un manager debe validar tu cuenta.', 'ok');
     } catch (e) { S.registrando = false; try { await auth.signOut(); } catch (_) { } pantallaRegistro(errTxt(e)); }
@@ -131,7 +139,7 @@ function pantallaRegistro(msg) {
 }
 
 /* ---------- Sesión ---------- */
-function limpiarListeners() { S.listeners.forEach(f => { try { f(); } catch (_) { } }); S.listeners = []; S.registros = null; S.usuarios = null; S.activos = {}; }
+function limpiarListeners() { S.listeners.forEach(f => { try { f(); } catch (_) { } }); S.listeners = []; S.registros = null; S.usuarios = null; S.activos = {}; S.activosAll = {}; S.offActivos = null; }
 async function onSesion(user) {
   if (S.registrando) return;
   limpiarListeners();
@@ -142,20 +150,33 @@ async function onSesion(user) {
     if (!p) { await auth.signOut(); return pantallaLogin('Tu cuenta no está registrada en el sistema.'); }
     if (p.estado === 'pendiente') { await auth.signOut(); return pantallaLogin('Tu cuenta está pendiente de validación por un manager.', 'inf'); }
     if (p.estado !== 'activo') { await auth.signOut(); return pantallaLogin('Tu cuenta está bloqueada. Contacta a un manager.'); }
+    if (!FAENAS[p.faena] && p.faena !== 'todas') { await auth.signOut(); return pantallaLogin('Tu cuenta no tiene faena asignada. Pide a un manager que te la asigne.'); }
     S.user = user; S.perfil = Object.assign({ uid: user.uid }, p);
+    S.faena = p.faena === 'todas' ? (FAENAS[localStorage.getItem('ce_faena')] ? localStorage.getItem('ce_faena') : 'colorados') : p.faena;
     iniciarApp();
   } catch (e) { await auth.signOut().catch(() => { }); pantallaLogin(errTxt(e)); }
 }
 
 /* ---------- Shell ---------- */
+function attachActivos() {
+  if (S.offActivos) S.offActivos();
+  const ref = db.ref(fp('activos'));
+  const cb = ref.on('value', sn => { S.activosAll = sn.val() || {}; S.activos = {}; Object.entries(S.activosAll).forEach(([k, a]) => { if (!a.eliminado) S.activos[k] = a; }); if (['nuevo', 'panel', 'activos'].includes(S.tab)) render(); }, e => toast(errTxt(e)));
+  S.offActivos = () => ref.off('value', cb);
+}
 function iniciarApp() {
   showOnly('app');
-  $('#hTitulo').innerHTML = `<img src="logo.png" alt="CPF" class="hlogo">${esc(OPT.tituloApp || 'Control de Equipos')}<small>${esc(S.perfil.nombre)} · ${esc(OPT.nombreEmpresa || '')}</small>`;
-  const r = $('#hRol'); r.textContent = esManager() ? 'Manager' : 'Invitado'; r.className = 'badge' + (esManager() ? ' manager' : '');
+  const multi = S.perfil.faena === 'todas';
+  $('#hTitulo').innerHTML = `<img src="logo.png" alt="CPF" class="hlogo">${esc(OPT.tituloApp || 'Control de Equipos')}<small>${esc(S.perfil.nombre)} · ${multi ? '' : esc(FAENAS[S.faena])}</small>`;
+  const r = $('#hRol'); r.textContent = ROLES[S.perfil.rol] || 'Invitado'; r.className = 'badge' + (esManager() ? ' manager' : '');
   $('#btnSalir').onclick = () => auth.signOut();
-  const aRef = db.ref('activos'); const aCb = aRef.on('value', s => { S.activosAll = s.val() || {}; S.activos = {}; Object.entries(S.activosAll).forEach(([k, a]) => { if (!a.eliminado) S.activos[k] = a; }); if (['nuevo', 'panel', 'activos'].includes(S.tab)) render(); });
-  S.listeners.push(() => aRef.off('value', aCb));
-  const tabs = esManager() ? [['panel', 'Panel'], ['nuevo', 'Nuevo checklist'], ['registros', 'Registros'], ['activos', 'Activos'], ['usuarios', 'Usuarios']] : [['nuevo', 'Nuevo checklist'], ['registros', 'Mis registros']];
+  const fs = $('#faenaSel');
+  fs.classList.toggle('hide', !multi);
+  if (multi) { fs.innerHTML = optsFaena(S.faena); fs.onchange = () => { S.faena = fs.value; localStorage.setItem('ce_faena', S.faena); S.registros = null; S.activos = {}; S.activosAll = {}; CL.activoId = ''; CL.items = []; CL.fotos = []; attachActivos(); render(); }; }
+  attachActivos(); S.listeners.push(() => S.offActivos && S.offActivos());
+  const tabs = esManager() ? [['panel', 'Panel'], ['nuevo', 'Nuevo checklist'], ['registros', 'Registros'], ['activos', 'Activos'], ['usuarios', 'Usuarios']]
+    : esIntermedio() ? [['panel', 'Panel'], ['registros', 'Registros'], ['activos', 'Activos']]
+    : [['nuevo', 'Nuevo checklist'], ['registros', 'Mis registros']];
   $('#tabs').innerHTML = tabs.map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join('');
   $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) irTab(b.dataset.t); };
   irTab(tabs[0][0]);
@@ -172,9 +193,9 @@ function render() {
 /* ---------- Carga de registros ---------- */
 async function cargarRegistros(force) {
   if (S.registros && !force) return S.registros;
-  const ref = esManager() ? db.ref('registros') : db.ref('registros/' + S.perfil.uid);
+  const ref = verTodo() ? db.ref(fp('registros')) : db.ref(fp('registros/' + S.perfil.uid));
   const snap = await ref.get(); const val = snap.val() || {}; const out = [];
-  if (esManager()) Object.entries(val).forEach(([uid, regs]) => Object.entries(regs).forEach(([id, r]) => out.push(Object.assign({ id, uid }, r))));
+  if (verTodo()) Object.entries(val).forEach(([uid, regs]) => Object.entries(regs).forEach(([id, r]) => out.push(Object.assign({ id, uid }, r))));
   else Object.entries(val).forEach(([id, r]) => out.push(Object.assign({ id, uid: S.perfil.uid }, r)));
   out.sort((a, b) => b.ts - a.ts); S.registros = out; return out;
 }
@@ -185,8 +206,8 @@ async function vPanel(v) {
   v.innerHTML = '<div class="card muted">Cargando panel…</div>';
   try {
     const regs = await cargarRegistros(true);
-    const us = (await db.ref('users').get()).val() || {};
-    const pend = Object.values(us).filter(u => u.estado === 'pendiente').length;
+    const us = esManager() ? ((await db.ref('users').get()).val() || {}) : {};
+    const pend = Object.values(us).filter(u => u.estado === 'pendiente' && (S.perfil.faena === 'todas' || u.faena === S.perfil.faena)).length;
     const h = hoy0(); const delDia = regs.filter(r => r.ts >= h);
     const fuera = delDia.filter(r => r.estado === 'fuera').length;
     const obs = delDia.filter(r => r.estado === 'observaciones').length;
@@ -198,7 +219,7 @@ async function vPanel(v) {
       <div class="kpi"><b>${delDia.length}</b><span>Checklists hoy</span></div>
       <div class="kpi ${fuera ? 'bad' : ''}"><b>${fuera}</b><span>Fuera de servicio hoy</span></div>
       <div class="kpi"><b>${obs}</b><span>Con observaciones hoy</span></div>
-      <div class="kpi ${pend ? 'bad' : ''}"><b>${pend}</b><span>Usuarios por validar</span></div></div>
+      ${esManager() ? `<div class="kpi ${pend ? 'bad' : ''}"><b>${pend}</b><span>Usuarios por validar</span></div>` : ''}</div>
       <div class="card" style="margin-top:12px"><h3>Equipos fuera de servicio (último registro)</h3>${fueraAhora.length ? fueraAhora.map(([id, a]) => `<div>🔴 <b>${esc(a.nombre)}</b> <span class="muted">${esc(a.codigo || '')} – ${fmt(ultimoPorActivo[id].ts)} por ${esc(ultimoPorActivo[id].nombre)}</span></div>`).join('') : '<span class="muted">Ninguno.</span>'}</div>
       <div class="card"><h3>Equipos sin checklist hoy (${sinCheck.length})</h3>${sinCheck.length ? sinCheck.map(([, a]) => `<div>⚪ ${esc(a.nombre)} <span class="muted">${esc(a.codigo || '')}</span></div>`).join('') : '<span class="muted">Todos los equipos activos tienen checklist hoy.</span>'}${!activos.length ? '<span class="muted">Aún no hay activos: agrégalos en la pestaña Activos.</span>' : ''}</div>`;
   } catch (e) { v.innerHTML = `<div class="msg err">${esc(errTxt(e))}</div>`; }
@@ -309,9 +330,9 @@ async function enviar() {
   const btn = $('#bEnviar'); btn.disabled = true; btn.textContent = 'Guardando…';
   try {
     localStorage.setItem('ce_lugar', lugar);
-    const id = db.ref('registros/' + S.perfil.uid).push().key;
-    const reg = { ts: firebase.database.ServerValue.TIMESTAMP, uid: S.perfil.uid, nombre: S.perfil.nombre, usuario: S.perfil.username, activoId: CL.activoId, activoNombre: a.nombre, activoCodigo: a.codigo || '', tipo: a.tipo, fase: CL.fase, lugar, estado: CL.estado, obs: (CL.obs || '').trim(), items: CL.items.map(i => ({ t: i.t, r: i.r, c: i.c || '', crit: i.crit })), nFotos: CL.fotos.length, fallas: CL.items.filter(i => i.r === 'falla').length, firma: firmaDataUrl() };
-    const up = {}; up['registros/' + S.perfil.uid + '/' + id] = reg; up['fotos/' + S.perfil.uid + '/' + id] = CL.fotos;
+    const id = db.ref(fp('registros/' + S.perfil.uid)).push().key;
+    const reg = { faena: S.faena, ts: firebase.database.ServerValue.TIMESTAMP, uid: S.perfil.uid, nombre: S.perfil.nombre, usuario: S.perfil.username, activoId: CL.activoId, activoNombre: a.nombre, activoCodigo: a.codigo || '', tipo: a.tipo, fase: CL.fase, lugar, estado: CL.estado, obs: (CL.obs || '').trim(), items: CL.items.map(i => ({ t: i.t, r: i.r, c: i.c || '', crit: i.crit })), nFotos: CL.fotos.length, fallas: CL.items.filter(i => i.r === 'falla').length, firma: firmaDataUrl() };
+    const up = {}; up[fp('registros/' + S.perfil.uid + '/' + id)] = reg; up[fp('fotos/' + S.perfil.uid + '/' + id)] = CL.fotos;
     await db.ref().update(up);
     Object.assign(CL, { activoId: '', items: [], fotos: [], firmado: false, estado: '', obs: '' }); S.registros = null;
     toast('✔ Checklist guardado'); irTab(esManager() ? 'registros' : 'registros');
@@ -323,12 +344,12 @@ async function vRegistros(v) {
   v.innerHTML = '<div class="card muted">Cargando registros…</div>';
   try {
     const regs = await cargarRegistros(true);
-    const mgr = esManager();
+    const mgr = verTodo();
     v.innerHTML = `<div class="card noprint"><div class="row">
       <div><label class="f">Desde</label><input type="date" id="fD"></div><div><label class="f">Hasta</label><input type="date" id="fH"></div>
       <div><label class="f">Estado</label><select id="fE"><option value="">Todos</option>${Object.entries(ESTADOS).map(([k, x]) => `<option value="${k}">${x[0]}</option>`).join('')}</select></div>
       <div><label class="f">Buscar</label><input type="text" id="fQ" placeholder="equipo, usuario…"></div></div>
-      <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="fR">↻ Actualizar</button>${mgr ? '<button class="btn sm" id="fX">⬇ Exportar CSV</button>' : ''}</div></div>
+      <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="fR">↻ Actualizar</button>${mgr ? '<button class="btn sm" id="fX">⬇ Exportar CSV</button>' : ''}<span class="muted">Faena: <b>${esc(FAENAS[S.faena])}</b></span></div></div>
       <div class="card"><div class="tablewrap"><table><thead><tr><th>Fecha</th>${mgr ? '<th>Trabajador</th>' : ''}<th>Equipo</th><th>Momento</th><th>Estado</th></tr></thead><tbody id="tb"></tbody></table></div><p class="muted" id="cnt"></p></div>`;
     let fil = regs;
     const aplicar = () => {
@@ -346,8 +367,8 @@ async function vRegistros(v) {
 }
 function exportarCSV(rows) {
   const q = (s) => '"' + String(s == null ? '' : s).replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"';
-  const head = ['Fecha', 'Trabajador', 'Usuario', 'Equipo', 'Código', 'Tipo', 'Momento', 'Lugar', 'Estado', 'N° fallas', 'Fallas detectadas', 'Observaciones', 'N° fotos'];
-  const lines = rows.map(r => [fmt(r.ts), r.nombre, r.usuario, r.activoNombre, r.activoCodigo, TIPOS[r.tipo] || r.tipo, r.fase, r.lugar, (ESTADOS[r.estado] || [r.estado])[0], r.fallas || 0, (r.items || []).filter(i => i.r === 'falla').map(i => i.t + ': ' + i.c).join(' | '), r.obs, r.nFotos].map(q).join(';'));
+  const head = ['Faena', 'Fecha', 'Trabajador', 'Usuario', 'Equipo', 'Código', 'Tipo', 'Momento', 'Lugar', 'Estado', 'N° fallas', 'Fallas detectadas', 'Observaciones', 'N° fotos'];
+  const lines = rows.map(r => [FAENAS[r.faena] || r.faena || '', fmt(r.ts), r.nombre, r.usuario, r.activoNombre, r.activoCodigo, TIPOS[r.tipo] || r.tipo, r.fase, r.lugar, (ESTADOS[r.estado] || [r.estado])[0], r.fallas || 0, (r.items || []).filter(i => i.r === 'falla').map(i => i.t + ': ' + i.c).join(' | '), r.obs, r.nFotos].map(q).join(';'));
   const blob = new Blob(['\ufeff' + head.map(q).join(';') + '\n' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'checklists_' + new Date().toISOString().slice(0, 10) + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -361,9 +382,9 @@ async function detalle(r) {
     <h3 style="color:var(--azul)">Fotos</h3><div class="thumbs" id="mF"><span class="muted">Cargando fotos…</span></div>
     <h3 style="color:var(--azul)">Firma del trabajador</h3>${r.firma ? `<img src="${r.firma}" style="max-width:320px;width:100%;border:1px solid var(--bd);border-radius:10px">` : '<span class="muted">Sin firma</span>'}<div class="muted">${esc(r.nombre)} · ${fmt(r.ts)}</div></div></div>`;
   $('#mC').onclick = () => { root.innerHTML = ''; }; $('#mP').onclick = () => window.print();
-  if ($('#mD')) $('#mD').onclick = async () => { if (!confirm('¿Eliminar este registro y sus fotos? No se puede deshacer.')) return; try { await db.ref().update({ ['registros/' + r.uid + '/' + r.id]: null, ['fotos/' + r.uid + '/' + r.id]: null }); root.innerHTML = ''; S.registros = null; vRegistros($('#view')); toast('Registro eliminado'); } catch (e) { alert(errTxt(e)); } };
+  if ($('#mD')) $('#mD').onclick = async () => { if (!confirm('¿Eliminar este registro y sus fotos? No se puede deshacer.')) return; try { await db.ref().update({ [fp('registros/' + r.uid + '/' + r.id)]: null, [fp('fotos/' + r.uid + '/' + r.id)]: null }); root.innerHTML = ''; S.registros = null; vRegistros($('#view')); toast('Registro eliminado'); } catch (e) { alert(errTxt(e)); } };
   try {
-    const f = (await db.ref('fotos/' + r.uid + '/' + r.id).get()).val() || [];
+    const f = (await db.ref(fp('fotos/' + r.uid + '/' + r.id)).get()).val() || [];
     $('#mF').innerHTML = f.map((s, i) => `<div class="thumb"><img src="${s}" data-z="${i}"></div>`).join('') || '<span class="muted">Sin fotos</span>';
     $('#mF').onclick = (e) => { if (e.target.dataset.z != null) lightbox(f[+e.target.dataset.z]); };
   } catch (e) { $('#mF').innerHTML = `<span class="muted">${esc(errTxt(e))}</span>`; }
@@ -371,27 +392,29 @@ async function detalle(r) {
 
 /* ---------- Activos (manager) ---------- */
 function vActivos(v) {
+  const ro = !esManager();
   const lista = Object.entries(S.activos);
-  const faltan = Object.keys(ACTIVOS_INVENTARIO).filter(k => !(S.activosAll || {})[k]).length;
-  v.innerHTML = `<div class="card"><h3>Agregar / editar equipo</h3><input type="hidden" id="aId">
+  const faltan = (!ro && S.faena === 'colorados') ? Object.keys(ACTIVOS_INVENTARIO).filter(k => !(S.activosAll || {})[k]).length : 0;
+  v.innerHTML = `${ro ? '' : `<div class="card"><h3>Agregar / editar equipo</h3><input type="hidden" id="aId">
     <div class="row"><div><label class="f">Nombre</label><input type="text" id="aN"></div><div><label class="f">Código</label><input type="text" id="aC"></div></div>
     <div class="row"><div><label class="f">Tipo</label><select id="aT">${Object.entries(TIPOS).map(([k, x]) => `<option value="${k}">${x}</option>`).join('')}</select></div><div><label class="f">Ubicación base</label><input type="text" id="aU"></div></div>
     <p class="row"><button class="btn" id="aG">Guardar equipo</button><button class="btn ghost" id="aL">Limpiar</button></p>
-    ${faltan ? `<button class="btn ghost full" id="aS">Cargar inventario Mina Los Colorados (${faltan} activos)</button>` : ''}</div>
-    <div class="card"><h3>Equipos (${lista.length})</h3><div class="tablewrap"><table><thead><tr><th>Código</th><th>Equipo</th><th>Tipo</th><th></th></tr></thead><tbody>${lista.map(([id, a]) => `<tr><td>${esc(a.codigo)}</td><td>${esc(a.nombre)}${a.cantidad > 1 ? ' <b>(x' + a.cantidad + ')</b>' : ''}<div class="muted">${esc(a.marca || '')} · ${esc(a.ubicacion || '')}</div>${a.estadoInv && a.estadoInv !== 'Operativo' ? '<div class="muted" style="color:var(--rojo)">' + esc(a.estadoInv) + '</div>' : ''}</td><td>${esc(TIPOS[a.tipo] || '')}</td><td><button class="btn ghost sm" data-e="${id}">Editar</button> <button class="btn sm ${a.activo === false ? 'ok' : 'ghost'}" data-x="${id}">${a.activo === false ? 'Activar' : 'Desactivar'}</button> <button class="btn red sm" data-del="${id}">Eliminar</button></td></tr>`).join('')}</tbody></table></div></div>`;
+    ${faltan ? `<button class="btn ghost full" id="aS">Cargar inventario Mina Los Colorados (${faltan} activos)</button>` : ''}</div>`}
+    <div class="card"><h3>Equipos · ${esc(FAENAS[S.faena])} (${lista.length})</h3><div class="tablewrap"><table><thead><tr><th>Código</th><th>Equipo</th><th>Tipo</th><th></th></tr></thead><tbody>${lista.map(([id, a]) => `<tr><td>${esc(a.codigo)}</td><td>${esc(a.nombre)}${a.cantidad > 1 ? ' <b>(x' + a.cantidad + ')</b>' : ''}<div class="muted">${esc(a.marca || '')} · ${esc(a.ubicacion || '')}</div>${a.estadoInv && a.estadoInv !== 'Operativo' ? '<div class="muted" style="color:var(--rojo)">' + esc(a.estadoInv) + '</div>' : ''}</td><td>${esc(TIPOS[a.tipo] || '')}</td><td>${ro ? (a.activo === false ? '<span class="muted">Inactivo</span>' : '') : `<button class="btn ghost sm" data-e="${id}">Editar</button> <button class="btn sm ${a.activo === false ? 'ok' : 'ghost'}" data-x="${id}">${a.activo === false ? 'Activar' : 'Desactivar'}</button> <button class="btn red sm" data-del="${id}">Eliminar</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
+  if (ro) return;
   const limpiar = () => { ['aId', 'aN', 'aC', 'aU'].forEach(i => $('#' + i).value = ''); };
   $('#aL').onclick = limpiar;
   $('#aG').onclick = async () => {
     const n = $('#aN').value.trim(); if (!n) return alert('Ingresa el nombre del equipo.');
-    const id = $('#aId').value || db.ref('activos').push().key; const prev = S.activos[id] || {};
-    try { await db.ref('activos/' + id).set(Object.assign({}, prev, { nombre: n, codigo: $('#aC').value.trim(), tipo: $('#aT').value, ubicacion: $('#aU').value.trim(), activo: prev.activo !== false })); toast('Equipo guardado'); } catch (e) { alert(errTxt(e)); }
+    const id = $('#aId').value || db.ref(fp('activos')).push().key; const prev = S.activos[id] || {};
+    try { await db.ref(fp('activos/' + id)).set(Object.assign({}, prev, { nombre: n, codigo: $('#aC').value.trim(), tipo: $('#aT').value, ubicacion: $('#aU').value.trim(), activo: prev.activo !== false })); toast('Equipo guardado'); } catch (e) { alert(errTxt(e)); }
   };
-  if ($('#aS')) $('#aS').onclick = async () => { const up = {}; Object.entries(ACTIVOS_INVENTARIO).forEach(([k, a]) => { if (!(S.activosAll || {})[k]) up['activos/' + k] = a; }); try { await db.ref().update(up); toast('Inventario cargado'); } catch (e) { alert(errTxt(e)); } };
+  if ($('#aS')) $('#aS').onclick = async () => { const up = {}; Object.entries(ACTIVOS_INVENTARIO).forEach(([k, a]) => { if (!(S.activosAll || {})[k]) up[fp('activos/' + k)] = a; }); try { await db.ref().update(up); toast('Inventario cargado'); } catch (e) { alert(errTxt(e)); } };
   v.querySelector('tbody').onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.e) { const a = S.activos[b.dataset.e]; $('#aId').value = b.dataset.e; $('#aN').value = a.nombre; $('#aC').value = a.codigo || ''; $('#aT').value = a.tipo; $('#aU').value = a.ubicacion || ''; window.scrollTo(0, 0); }
-    if (b.dataset.del) { const a = S.activos[b.dataset.del]; if (!confirm('¿Eliminar "' + a.nombre + '" (' + (a.codigo || 's/código') + ')?\n\nDejará de aparecer en la plataforma. Los checklists ya guardados se conservan.')) return; try { await db.ref('activos/' + b.dataset.del).update({ eliminado: true, activo: false, bajaTs: firebase.database.ServerValue.TIMESTAMP, bajaPor: S.perfil.username }); toast('Activo eliminado'); } catch (x) { alert(errTxt(x)); } }
-    if (b.dataset.x) { const a = S.activos[b.dataset.x]; await db.ref('activos/' + b.dataset.x + '/activo').set(a.activo === false); }
+    if (b.dataset.del) { const a = S.activos[b.dataset.del]; if (!confirm('¿Eliminar "' + a.nombre + '" (' + (a.codigo || 's/código') + ')?\n\nDejará de aparecer en la plataforma. Los checklists ya guardados se conservan.')) return; try { await db.ref(fp('activos/' + b.dataset.del)).update({ eliminado: true, activo: false, bajaTs: firebase.database.ServerValue.TIMESTAMP, bajaPor: S.perfil.username }); toast('Activo eliminado'); } catch (x) { alert(errTxt(x)); } }
+    if (b.dataset.x) { const a = S.activos[b.dataset.x]; await db.ref(fp('activos/' + b.dataset.x + '/activo')).set(a.activo === false); }
   };
 }
 
@@ -400,22 +423,24 @@ async function vUsuarios(v) {
   v.innerHTML = '<div class="card muted">Cargando usuarios…</div>';
   try {
     const us = (await db.ref('users').get()).val() || {};
-    const lista = Object.entries(us).sort((a, b) => (a[1].estado === 'pendiente' ? 0 : 1) - (b[1].estado === 'pendiente' ? 0 : 1) || a[1].nombre.localeCompare(b[1].nombre));
+    const propia = S.perfil.faena;
+    const lista = Object.entries(us).filter(([, u]) => propia === 'todas' || u.faena === propia).sort((a, b) => (a[1].estado === 'pendiente' ? 0 : 1) - (b[1].estado === 'pendiente' ? 0 : 1) || a[1].nombre.localeCompare(b[1].nombre));
     v.innerHTML = `<div class="card"><h3>Crear usuario validado</h3><p class="muted">La cuenta se crea ya activa. Entrega usuario y clave al trabajador.</p>
       <div class="row"><div><label class="f">Nombre completo</label><input type="text" id="uN"></div><div><label class="f">Usuario</label><input type="text" id="uU" autocapitalize="none"></div></div>
-      <div class="row"><div><label class="f">Clave inicial (mín. 6)</label><input type="text" id="uP"></div><div><label class="f">Perfil</label><select id="uR"><option value="invitado">Invitado</option><option value="manager">Manager</option></select></div></div>
+      <div class="row"><div><label class="f">Clave inicial (mín. 6)</label><input type="text" id="uP"></div><div><label class="f">Perfil</label><select id="uR"><option value="invitado">Invitado</option><option value="intermedio">Intermedio (solo ver)</option><option value="manager">Manager</option></select></div></div>
+      <div class="row"><div><label class="f">Faena</label><select id="uF">${propia === 'todas' ? optsFaena('colorados', true) : optsFaena(propia)}</select></div></div>
       <p><button class="btn" id="uG">Crear usuario</button></p></div>
-    <div class="card"><h3>Usuarios (${lista.length})</h3><div class="tablewrap"><table><thead><tr><th>Usuario</th><th>Perfil</th><th>Estado</th><th></th></tr></thead><tbody>${lista.map(([id, u]) => { const yo = id === S.perfil.uid; return `<tr><td>${esc(u.nombre)}<div class="muted">${esc(u.username)}</div></td><td>${yo ? 'Manager (tú)' : `<select data-r="${id}"><option value="invitado" ${u.rol === 'invitado' ? 'selected' : ''}>Invitado</option><option value="manager" ${u.rol === 'manager' ? 'selected' : ''}>Manager</option></select>`}</td><td><span class="pill ${u.estado === 'activo' ? 'p-op' : u.estado === 'pendiente' ? 'p-obs' : 'p-fs'}">${esc(u.estado)}</span></td><td>${yo ? '' : u.estado === 'activo' ? `<button class="btn ghost sm" data-s="${id}|bloqueado">Bloquear</button>` : `<button class="btn ok sm" data-s="${id}|activo">${u.estado === 'pendiente' ? 'Validar' : 'Reactivar'}</button>`}</td></tr>`; }).join('')}</tbody></table></div></div>`;
-    v.onchange = async (e) => { const id = e.target.dataset.r; if (id) { try { await db.ref('users/' + id + '/rol').set(e.target.value); toast('Perfil actualizado'); } catch (x) { alert(errTxt(x)); } } };
+    <div class="card"><h3>Usuarios (${lista.length})</h3><div class="tablewrap"><table><thead><tr><th>Usuario</th><th>Perfil</th><th>Faena</th><th>Estado</th><th></th></tr></thead><tbody>${lista.map(([id, u]) => { const yo = id === S.perfil.uid; return `<tr><td>${esc(u.nombre)}<div class="muted">${esc(u.username)}</div></td><td>${yo ? 'Manager (tú)' : `<select data-r="${id}">${Object.entries(ROLES).map(([k, n]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${n}</option>`).join('')}</select>`}</td><td>${yo ? esc(FAENAS[u.faena] || 'Todas') : `<select data-f="${id}">${propia === 'todas' ? optsFaena(u.faena, true) : optsFaena(u.faena)}</select>`}</td><td><span class="pill ${u.estado === 'activo' ? 'p-op' : u.estado === 'pendiente' ? 'p-obs' : 'p-fs'}">${esc(u.estado)}</span></td><td>${yo ? '' : u.estado === 'activo' ? `<button class="btn ghost sm" data-s="${id}|bloqueado">Bloquear</button>` : `<button class="btn ok sm" data-s="${id}|activo">${u.estado === 'pendiente' ? 'Validar' : 'Reactivar'}</button>`}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+    v.onchange = async (e) => { const idf = e.target.dataset.f; if (idf) { try { await db.ref('users/' + idf + '/faena').set(e.target.value); toast('Faena actualizada'); } catch (x) { alert(errTxt(x)); } return; } const id = e.target.dataset.r; if (id) { try { await db.ref('users/' + id + '/rol').set(e.target.value); toast('Perfil actualizado'); } catch (x) { alert(errTxt(x)); } } };
     v.onclick = async (e) => { const b = e.target.closest('button[data-s]'); if (!b) return; const [id, st] = b.dataset.s.split('|'); try { await db.ref('users/' + id + '/estado').set(st); vUsuarios(v); } catch (x) { alert(errTxt(x)); } };
     $('#uG').onclick = async () => {
-      const nom = $('#uN').value.trim(), u = normUser($('#uU').value), p = $('#uP').value, rol = $('#uR').value;
+      const nom = $('#uN').value.trim(), u = normUser($('#uU').value), p = $('#uP').value, rol = $('#uR').value, fae = $('#uF').value;
       if (nom.length < 3 || !userOk(u) || p.length < 6) return alert('Revisa los datos: nombre, usuario (3-30 caracteres válidos) y clave de al menos 6 caracteres.');
       $('#uG').disabled = true;
       try {
         if (!secApp) secApp = firebase.initializeApp(cfg, 'secundaria');
         const sa = secApp.auth(); const cr = await sa.createUserWithEmailAndPassword(emailDe(u), p); const uid = cr.user.uid; await sa.signOut();
-        await db.ref('users/' + uid).set({ username: u, nombre: nom, rol, estado: 'activo', creado: firebase.database.ServerValue.TIMESTAMP, creadoPor: S.perfil.uid });
+        await db.ref('users/' + uid).set({ username: u, nombre: nom, rol, faena: fae, estado: 'activo', creado: firebase.database.ServerValue.TIMESTAMP, creadoPor: S.perfil.uid });
         toast('Usuario creado'); vUsuarios(v);
       } catch (e) { $('#uG').disabled = false; alert(errTxt(e)); }
     };

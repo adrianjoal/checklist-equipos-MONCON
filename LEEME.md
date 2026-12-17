@@ -11,18 +11,20 @@ Archivos: `index.html`, `app.js`, `firebase-config.js`, `database.rules.json`.
 4. **Realtime Database → Crear base de datos** (elige la región) → pestaña **Reglas** → pegar el contenido de `database.rules.json` → Publicar.
 5. **Primer manager** (una sola vez):
    - Abre la app y usa "Solicitar acceso" para crear tu usuario.
-   - En Realtime Database → `users/<tu uid>` cambia `rol` a `manager` y `estado` a `activo`.
+   - En Realtime Database → `users/<tu uid>` cambia `rol` a `manager`, `estado` a `activo` y `faena` a `todas`.
    - Desde ahí validas y creas al resto desde la pestaña **Usuarios**.
 6. **Publicar online**: Hosting de Firebase (`firebase init hosting` + `firebase deploy`) u otro hosting estático (HTTPS obligatorio para usar la cámara).
 7. Authentication → Settings → **Authorized domains**: agrega tu dominio de hosting.
 
-## Perfiles
-| | Invitado | Manager |
-|---|---|---|
-| Hacer checklist (fotos + firma) | ✔ | ✔ |
-| Ver registros | solo los propios | todos |
-| Panel, exportar CSV, eliminar registros | – | ✔ |
-| Gestionar equipos y usuarios | – | ✔ |
+## Faenas y perfiles
+Faenas: `colorados` (Mina Los Colorados) y `pellets` (Planta de Pellets). Cada usuario pertenece a una faena y solo accede a sus datos (lo exigen las reglas de la base de datos). `todas` (solo para manager/intermedio) permite cambiar de faena desde la cabecera.
+
+| | Invitado | Intermedio | Manager |
+|---|---|---|---|
+| Hacer checklist (fotos + firma) | ✔ | – | ✔ |
+| Ver registros | solo los propios | todos de su faena | todos de su faena |
+| Panel, ver activos, exportar CSV | – | ✔ (solo lectura) | ✔ |
+| Editar/eliminar activos y registros, gestionar usuarios | – | – | ✔ |
 
 ## Notas
 - Los usuarios se guardan como `usuario@checklist-equipos.app` (no se envían correos).
