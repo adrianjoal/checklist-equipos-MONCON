@@ -20,7 +20,6 @@ header.top small{display:block;font-weight:400;opacity:.8;font-size:.72rem}
 nav.tabs{display:flex;gap:4px;overflow-x:auto;background:#fff;padding:6px 8px;border-bottom:1px solid var(--bd);position:sticky;top:58px;z-index:19}
 nav.tabs button{flex:1 0 auto;border:0;background:none;padding:10px 14px;border-radius:10px;font-weight:600;color:var(--mut);cursor:pointer;white-space:nowrap}
 nav.tabs button.on{background:var(--azul);color:#fff}
-main{max-width:980px;margin:0 auto;padding:14px 12px 90px}
 .card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(11,42,91,.08);border:1px solid var(--bd)}
 .card h2,.card h3{margin:0 0 10px;color:var(--azul);font-size:1.05rem}
 label.f{display:block;font-size:.82rem;font-weight:600;color:var(--mut);margin:10px 0 4px}
@@ -59,23 +58,38 @@ tr.click{cursor:pointer}tr.click:hover{background:#f0f4fb}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--azul);color:#fff;padding:12px 18px;border-radius:12px;z-index:90;max-width:90%;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;display:flex;align-items:center;justify-content:center}.lightbox img{max-width:96%;max-height:96%}
 .stickybar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--bd);padding:10px 12px;z-index:15}.stickybar .in{max-width:980px;margin:0 auto}
-@media print{header.top,nav.tabs,.noprint,.stickybar,.toast{display:none!important}.modal{position:static;background:none;padding:0}.modal .box{box-shadow:none;max-width:none}body{background:#fff}main>*:not(.modal){display:none}}
+
+main{padding:14px 12px 90px}#view{max-width:980px;margin:0 auto}
+#menu{position:fixed;top:61px;right:0;bottom:0;width:230px;background:#fff;border-left:1px solid var(--bd);padding:12px;z-index:30;overflow:auto;transition:transform .25s}
+#menu h4{font-size:.72rem;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:4px 4px 10px}
+#menu button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:#f2f5fa;padding:13px 12px;border-radius:12px;font-weight:700;color:var(--azul);cursor:pointer;margin-bottom:8px;line-height:1.2}
+#menu button.on{background:var(--azul);color:#fff;box-shadow:inset 4px 0 0 var(--rojo)}
+#btnMenu{display:none}
+@media(min-width:900px){nav.tabs{margin-right:230px}main{margin-right:230px}.stickybar{right:230px}}
+@media(max-width:899px){#btnMenu{display:inline-block}#menu{transform:translateX(105%);box-shadow:-8px 0 24px rgba(0,0,0,.25)}#menu.open{transform:none}}
+.lados{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+.lado{border:2px solid var(--bd);border-radius:14px;padding:10px;background:#fff}.lado.listo{border-color:var(--ok)}
+.lado h4{margin:0 0 6px;color:var(--azul)}.skrow{display:grid;grid-template-columns:.8fr 1.2fr;gap:8px;align-items:center}
+.sk{width:100%;height:auto;display:block}.foto{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid var(--bd);cursor:zoom-in}
+.lado p{font-size:.8rem;margin:8px 0}
+@media print{#menu,#btnMenu{display:none!important}header.top,nav.tabs,.noprint,.stickybar,.toast{display:none!important}.modal{position:static;background:none;padding:0}.modal .box{box-shadow:none;max-width:none}body{background:#fff}main>*:not(.modal){display:none}}
 </style>
 </head>
 <body>
 <div id="boot" class="login"><div class="card"><p class="muted">Cargando…</p></div></div>
 <div id="auth" class="login hide"></div>
 <div id="app" class="hide">
-  <header class="top"><h1 id="hTitulo"></h1><select id="faenaSel" class="hide" style="width:auto;padding:6px 8px;font-size:.8rem"></select><span id="hRol" class="badge"></span><button class="btn sm ghost" id="btnSalir">Salir</button></header>
+  <header class="top"><h1 id="hTitulo"></h1><select id="faenaSel" class="hide" style="width:auto;padding:6px 8px;font-size:.8rem"></select><span id="hRol" class="badge"></span><button class="btn sm ghost" id="btnMenu" title="Menú">☰ Menú</button><button class="btn sm ghost" id="btnSalir">Salir</button></header>
+  <aside id="menu"><h4>Menú</h4><button data-m="equipos"><span>🛠</span><span>Check List de Uso de Equipos</span></button><button data-m="camionetas"><span>🛻</span><span>Check List de Camionetas</span></button></aside>
   <nav class="tabs" id="tabs"></nav>
-  <main id="view"></main>
+  <main><div id="view"></div></main>
 </div>
 <div id="modalRoot"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="fondo.js?v=4"></script>
-<script src="firebase-config.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="fondo.js?v=5"></script>
+<script src="firebase-config.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

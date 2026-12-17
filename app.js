@@ -8,7 +8,7 @@ const fmt = (ts) => ts ? new Date(ts).toLocaleString('es-CL', { dateStyle: 'shor
 const hoy0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
 /* ---------- Catálogos ---------- */
-const TIPOS = { vibraciones: 'Vibraciones mecánicas', termografia: 'Termografía', end: 'Ensayos no destructivos', lubricantes: 'Lubricantes', informatica: 'Computador / pantalla / TV', comunicacion: 'Radios y baterías', mobiliario: 'Mobiliario y sala', otro: 'Otro' };
+const TIPOS = { vibraciones: 'Vibraciones mecánicas', termografia: 'Termografía', end: 'Ensayos no destructivos', lubricantes: 'Lubricantes', informatica: 'Computador / pantalla / TV', comunicacion: 'Radios y baterías', camioneta: 'Camioneta', mobiliario: 'Mobiliario y sala', otro: 'Otro' };
 const FAENAS = { colorados: 'Mina Los Colorados', pellets: 'Planta de Pellets' };
 const ROLES = { invitado: 'Invitado', intermedio: 'Intermedio', manager: 'Manager' };
 const ESTADOS = { operativo: ['Operativo', 'p-op'], observaciones: ['Operativo con observaciones', 'p-obs'], fuera: ['Fuera de servicio', 'p-fs'] };
@@ -144,7 +144,7 @@ function pantallaRegistro(msg) {
 }
 
 /* ---------- Sesión ---------- */
-function limpiarListeners() { S.listeners.forEach(f => { try { f(); } catch (_) { } }); S.listeners = []; S.registros = null; S.usuarios = null; S.activos = {}; S.activosAll = {}; S.offActivos = null; }
+function limpiarListeners() { S.listeners.forEach(f => { try { f(); } catch (_) { } }); S.listeners = []; S.registros = null; S.usuarios = null; S.activos = {}; S.vehiculos = {}; S.activosAll = {}; S.offActivos = null; }
 async function onSesion(user) {
   if (S.registrando) return;
   limpiarListeners();
@@ -166,7 +166,7 @@ async function onSesion(user) {
 function attachActivos() {
   if (S.offActivos) S.offActivos();
   const ref = db.ref(fp('activos'));
-  const cb = ref.on('value', sn => { S.activosAll = sn.val() || {}; S.activos = {}; Object.entries(S.activosAll).forEach(([k, a]) => { if (!a.eliminado) S.activos[k] = a; }); if (['nuevo', 'panel', 'activos'].includes(S.tab)) render(); }, e => toast(errTxt(e)));
+  const cb = ref.on('value', sn => { S.activosAll = sn.val() || {}; S.activos = {}; S.vehiculos = {}; Object.entries(S.activosAll).forEach(([k, a]) => { if (a.eliminado) return; if (a.tipo === 'camioneta') S.vehiculos[k] = a; else S.activos[k] = a; }); if (['nuevo', 'panel', 'activos', 'vehiculos'].includes(S.tab)) render(); }, e => toast(errTxt(e)));
   S.offActivos = () => ref.off('value', cb);
 }
 function iniciarApp() {
@@ -177,13 +177,24 @@ function iniciarApp() {
   $('#btnSalir').onclick = () => auth.signOut();
   const fs = $('#faenaSel');
   fs.classList.toggle('hide', !multi);
-  if (multi) { fs.innerHTML = optsFaena(S.faena); fs.onchange = () => { S.faena = fs.value; localStorage.setItem('ce_faena', S.faena); S.registros = null; S.activos = {}; S.activosAll = {}; CL.activoId = ''; CL.items = []; CL.fotos = []; attachActivos(); render(); }; }
+  if (multi) { fs.innerHTML = optsFaena(S.faena); fs.onchange = () => { S.faena = fs.value; localStorage.setItem('ce_faena', S.faena); S.registros = null; S.activos = {}; S.vehiculos = {}; S.activosAll = {}; CL.activoId = ''; CV.vehId = ''; CL.items = []; CL.fotos = []; attachActivos(); render(); }; }
   attachActivos(); S.listeners.push(() => S.offActivos && S.offActivos());
-  const tabs = esManager() ? [['panel', 'Panel'], ['nuevo', 'Nuevo checklist'], ['registros', 'Registros'], ['activos', 'Activos'], ['usuarios', 'Usuarios']]
+  $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) irTab(b.dataset.t); };
+  const mn = $('#menu'); $('#btnMenu').onclick = () => mn.classList.toggle('open');
+  mn.onclick = (e) => { const b = e.target.closest('button[data-m]'); if (b) { cambiarModulo(b.dataset.m); mn.classList.remove('open'); } };
+  cambiarModulo('equipos');
+}
+function tabsDe(m) {
+  if (m === 'camionetas') return esManager() ? [['nuevo', 'Nuevo checklist'], ['registros', 'Registros'], ['vehiculos', 'Camionetas']] : esIntermedio() ? [['registros', 'Registros'], ['vehiculos', 'Camionetas']] : [['nuevo', 'Nuevo checklist'], ['registros', 'Mis registros']];
+  return esManager() ? [['panel', 'Panel'], ['nuevo', 'Nuevo checklist'], ['registros', 'Registros'], ['activos', 'Activos'], ['usuarios', 'Usuarios']]
     : esIntermedio() ? [['panel', 'Panel'], ['registros', 'Registros'], ['activos', 'Activos']]
     : [['nuevo', 'Nuevo checklist'], ['registros', 'Mis registros']];
+}
+function cambiarModulo(m) {
+  S.modulo = m; S.registros = null;
+  document.querySelectorAll('#menu button[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  const tabs = tabsDe(m);
   $('#tabs').innerHTML = tabs.map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join('');
-  $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) irTab(b.dataset.t); };
   irTab(tabs[0][0]);
 }
 function irTab(t) {
@@ -192,7 +203,8 @@ function irTab(t) {
 }
 function render() {
   const v = $('#view');
-  ({ panel: vPanel, nuevo: vNuevo, registros: vRegistros, activos: vActivos, usuarios: vUsuarios }[S.tab])(v);
+  const mapa = S.modulo === 'camionetas' ? { nuevo: vNuevoCam, registros: vRegistros, vehiculos: vVehiculos } : { panel: vPanel, nuevo: vNuevo, registros: vRegistros, activos: vActivos, usuarios: vUsuarios };
+  (mapa[S.tab] || vNuevo)(v);
 }
 
 /* ---------- Carga de registros ---------- */
@@ -210,7 +222,7 @@ const pill = (e) => { const x = ESTADOS[e] || ['?', 'p-pen']; return `<span clas
 async function vPanel(v) {
   v.innerHTML = '<div class="card muted">Cargando panel…</div>';
   try {
-    const regs = await cargarRegistros(true);
+    const regs = (await cargarRegistros(true)).filter(r => r.modulo !== 'camioneta');
     const us = esManager() ? ((await db.ref('users').get()).val() || {}) : {};
     const pend = Object.values(us).filter(u => u.estado === 'pendiente' && (S.perfil.faena === 'todas' || u.faena === S.perfil.faena)).length;
     const h = hoy0(); const delDia = regs.filter(r => r.ts >= h);
@@ -348,14 +360,14 @@ async function enviar() {
 async function vRegistros(v) {
   v.innerHTML = '<div class="card muted">Cargando registros…</div>';
   try {
-    const regs = await cargarRegistros(true);
+    const regs = (await cargarRegistros(true)).filter(r => (r.modulo === 'camioneta') === (S.modulo === 'camionetas'));
     const mgr = verTodo();
     v.innerHTML = `<div class="card noprint"><div class="row">
       <div><label class="f">Desde</label><input type="date" id="fD"></div><div><label class="f">Hasta</label><input type="date" id="fH"></div>
       <div><label class="f">Estado</label><select id="fE"><option value="">Todos</option>${Object.entries(ESTADOS).map(([k, x]) => `<option value="${k}">${x[0]}</option>`).join('')}</select></div>
       <div><label class="f">Buscar</label><input type="text" id="fQ" placeholder="equipo, usuario…"></div></div>
       <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="fR">↻ Actualizar</button>${mgr ? '<button class="btn sm" id="fX">⬇ Exportar CSV</button>' : ''}<span class="muted">Faena: <b>${esc(FAENAS[S.faena])}</b></span></div></div>
-      <div class="card"><div class="tablewrap"><table><thead><tr><th>Fecha</th>${mgr ? '<th>Trabajador</th>' : ''}<th>Equipo</th><th>Momento</th><th>Estado</th></tr></thead><tbody id="tb"></tbody></table></div><p class="muted" id="cnt"></p></div>`;
+      <div class="card"><div class="tablewrap"><table><thead><tr><th>Fecha</th>${mgr ? '<th>Trabajador</th>' : ''}<th>${S.modulo === 'camionetas' ? 'Camioneta' : 'Equipo'}</th><th>Momento</th><th>Estado</th></tr></thead><tbody id="tb"></tbody></table></div><p class="muted" id="cnt"></p></div>`;
     let fil = regs;
     const aplicar = () => {
       const d = $('#fD').value ? new Date($('#fD').value + 'T00:00').getTime() : 0, h = $('#fH').value ? new Date($('#fH').value + 'T23:59:59').getTime() : Infinity, e = $('#fE').value, q = $('#fQ').value.toLowerCase();
@@ -381,7 +393,7 @@ async function detalle(r) {
   const root = $('#modalRoot');
   root.innerHTML = `<div class="modal"><div class="box"><div class="row noprint"><button class="btn ghost sm" id="mC">← Cerrar</button><button class="btn sm" id="mP">🖨 Imprimir / PDF</button>${esManager() ? '<button class="btn red sm" id="mD">Eliminar</button>' : ''}</div>
     <h2 style="color:var(--azul);margin-bottom:4px">Checklist ${r.fase === 'antes' ? 'ANTES' : 'DESPUÉS'} del uso</h2><div class="muted">${esc(OPT.nombreEmpresa || '')} · ${fmt(r.ts)}</div>
-    <p><b>${esc(r.activoNombre)}</b> (${esc(r.activoCodigo)}) · ${esc(TIPOS[r.tipo] || '')}<br>Lugar: ${esc(r.lugar)}<br>Trabajador: ${esc(r.nombre)} (${esc(r.usuario)})<br>Estado: ${pill(r.estado)}</p>
+    <p><b>${esc(r.activoNombre)}</b> (${esc(r.activoCodigo)}) · ${esc(TIPOS[r.tipo] || '')}<br>${r.modulo === 'camioneta' ? 'Km: ' + esc(r.km) + ' · Combustible: ' + esc(r.comb) + '<br>' : ''}Lugar: ${esc(r.lugar)}<br>Trabajador: ${esc(r.nombre)} (${esc(r.usuario)})<br>Estado: ${pill(r.estado)}</p>
     <table><tbody>${(r.items || []).map(i => `<tr><td>${esc(i.t)}${i.crit ? ' <span class="pill p-fs">crítico</span>' : ''}${i.c ? `<div class="muted">↳ ${esc(i.c)}</div>` : ''}</td><td><b style="color:${i.r === 'ok' ? 'var(--ok)' : i.r === 'falla' ? 'var(--rojo)' : 'var(--mut)'}">${i.r === 'ok' ? 'OK' : i.r === 'falla' ? 'FALLA' : 'N/A'}</b></td></tr>`).join('')}</tbody></table>
     ${r.obs ? `<p><b>Observaciones:</b> ${esc(r.obs)}</p>` : ''}
     <h3 style="color:var(--azul)">Fotos</h3><div class="thumbs" id="mF"><span class="muted">Cargando fotos…</span></div>
@@ -390,7 +402,7 @@ async function detalle(r) {
   if ($('#mD')) $('#mD').onclick = async () => { if (!confirm('¿Eliminar este registro y sus fotos? No se puede deshacer.')) return; try { await db.ref().update({ [fp('registros/' + r.uid + '/' + r.id)]: null, [fp('fotos/' + r.uid + '/' + r.id)]: null }); root.innerHTML = ''; S.registros = null; vRegistros($('#view')); toast('Registro eliminado'); } catch (e) { alert(errTxt(e)); } };
   try {
     const f = (await db.ref(fp('fotos/' + r.uid + '/' + r.id)).get()).val() || [];
-    $('#mF').innerHTML = f.map((s, i) => `<div class="thumb"><img src="${s}" data-z="${i}"></div>`).join('') || '<span class="muted">Sin fotos</span>';
+    $('#mF').innerHTML = f.map((s, i) => `<div class="thumb"><img src="${s}" data-z="${i}">${r.fotosLabels && r.fotosLabels[i] ? '<div class="muted" style="text-align:center;font-size:.72rem">' + esc(r.fotosLabels[i]) + '</div>' : ''}</div>`).join('') || '<span class="muted">Sin fotos</span>';
     $('#mF').onclick = (e) => { if (e.target.dataset.z != null) lightbox(f[+e.target.dataset.z]); };
   } catch (e) { $('#mF').innerHTML = `<span class="muted">${esc(errTxt(e))}</span>`; }
 }
@@ -451,6 +463,180 @@ async function vUsuarios(v) {
       } catch (e) { $('#uG').disabled = false; alert(errTxt(e)); }
     };
   } catch (e) { v.innerHTML = `<div class="msg err">${esc(errTxt(e))}</div>`; }
+}
+
+
+/* =====================================================================
+   CHECK LIST DE CAMIONETAS
+   ===================================================================== */
+const LADOS = [
+  { k: 'frontal', t: 'Frontal', tip: 'Párate a 3–4 m, frente al centro de la camioneta. Cámara a la altura del pecho y en horizontal. Debe verse completa, con la patente.' },
+  { k: 'trasera', t: 'Trasera', tip: 'Párate a 3–4 m, detrás del centro de la camioneta. Debe verse la tolva, la tapa trasera y la patente.' },
+  { k: 'izq', t: 'Lateral izquierdo (conductor)', tip: 'Párate a 3–4 m, a la altura de la puerta del conductor. Debe verse el costado completo, de punta a punta.' },
+  { k: 'der', t: 'Lateral derecho (pasajero)', tip: 'Párate a 3–4 m, a la altura de la puerta del pasajero. Debe verse el costado completo, de punta a punta.' }
+];
+const ITEMS_CAM = [
+  { id: 'neu', g: 'Seguridad', t: 'Neumáticos con presión y desgaste adecuados (incluye repuesto)', fase: 'ambas', crit: true },
+  { id: 'fre', g: 'Seguridad', t: 'Frenos y freno de mano funcionan correctamente', fase: 'antes', crit: true },
+  { id: 'dir', g: 'Seguridad', t: 'Dirección sin juego ni ruidos anormales', fase: 'antes' },
+  { id: 'luc', g: 'Seguridad', t: 'Luces (bajas, altas, freno, retroceso, intermitentes) funcionando', fase: 'ambas', crit: true },
+  { id: 'cin', g: 'Seguridad', t: 'Cinturones de seguridad en buen estado', fase: 'antes', crit: true },
+  { id: 'bal', g: 'Seguridad', t: 'Baliza, antena/banderín y alarma de retroceso operativos', fase: 'ambas' },
+  { id: 'ext', g: 'Seguridad', t: 'Extintor vigente y botiquín disponibles', fase: 'antes', crit: true },
+  { id: 'kit', g: 'Seguridad', t: 'Gata, llave de ruedas y triángulos disponibles', fase: 'antes' },
+  { id: 'par', g: 'Visibilidad y tablero', t: 'Parabrisas sin fisuras y limpiaparabrisas operativos', fase: 'ambas' },
+  { id: 'esp', g: 'Visibilidad y tablero', t: 'Espejos retrovisores completos y regulados', fase: 'antes' },
+  { id: 'tab', g: 'Visibilidad y tablero', t: 'Tablero sin alertas encendidas y bocina operativa', fase: 'antes', crit: true },
+  { id: 'niv', g: 'Niveles y documentos', t: 'Niveles de aceite, refrigerante y líquido de frenos correctos', fase: 'antes' },
+  { id: 'doc', g: 'Niveles y documentos', t: 'Documentación vigente (revisión técnica, permiso de circulación, seguro)', fase: 'antes' },
+  { id: 'car', g: 'Carrocería y limpieza', t: 'Carrocería sin daños nuevos (comparar con las fotos)', fase: 'ambas' },
+  { id: 'lim', g: 'Carrocería y limpieza', t: 'Cabina y tolva limpias y ordenadas', fase: 'despues' },
+  { id: 'nov', g: 'Carrocería y limpieza', t: 'Daños, ruidos o fallas durante el uso fueron informados', fase: 'despues' }
+];
+const COMBUSTIBLE = ['Reserva', '1/4', '1/2', '3/4', 'Lleno'];
+const CV = { fase: 'antes', vehId: '', items: [], fotos: {}, extras: [], km: '', comb: '', estado: '', obs: '' };
+
+/* Bosquejos (SVG) */
+function svgDonde(k) {
+  const cam = { frontal: [60, 14, 90], trasera: [60, 176, -90], izq: [10, 95, 0], der: [110, 95, 180] }[k];
+  const cone = { frontal: '60,22 28,52 92,52', trasera: '60,168 28,138 92,138', izq: '18,95 40,52 40,138', der: '102,95 80,52 80,138' }[k];
+  const lin = { frontal: [40, 42, 80, 42], trasera: [40, 138, 80, 138], izq: [40, 42, 40, 138], der: [80, 42, 80, 138] }[k];
+  const dist = { frontal: [72, 33, '3–4 m'], trasera: [72, 160, '3–4 m'], izq: [1, 120, '3–4 m'], der: [88, 120, '3–4 m'] }[k];
+  return `<svg viewBox="0 0 120 190" class="sk" role="img" aria-label="Dónde pararse">
+    <polygon points="${cone}" fill="rgba(200,16,46,.13)" stroke="#C8102E" stroke-width=".8" stroke-dasharray="3 2"/>
+    <rect x="40" y="42" width="40" height="96" rx="9" fill="#e8edf6" stroke="#0B2A5B" stroke-width="1.6"/>
+    <rect x="45" y="50" width="30" height="12" rx="3" fill="#cfd9ea"/><rect x="45" y="62" width="30" height="24" rx="4" fill="#9fb4d6"/>
+    <rect x="46" y="92" width="28" height="40" rx="3" fill="none" stroke="#0B2A5B" stroke-width="1"/>
+    <rect x="34" y="54" width="6" height="16" rx="2" fill="#333"/><rect x="80" y="54" width="6" height="16" rx="2" fill="#333"/><rect x="34" y="106" width="6" height="16" rx="2" fill="#333"/><rect x="80" y="106" width="6" height="16" rx="2" fill="#333"/>
+    <text x="60" y="76" font-size="7" text-anchor="middle" fill="#0B2A5B" font-weight="700">FRENTE</text>
+    <line x1="${lin[0]}" y1="${lin[1]}" x2="${lin[2]}" y2="${lin[3]}" stroke="#C8102E" stroke-width="3.2" stroke-linecap="round"/>
+    <g transform="translate(${cam[0]} ${cam[1]}) rotate(${cam[2]})"><rect x="-8" y="-6" width="16" height="12" rx="3" fill="#C8102E"/><circle cx="3" cy="0" r="3.6" fill="#fff"/><rect x="-5" y="-8" width="6" height="3" fill="#C8102E"/></g>
+    <text x="${dist[0]}" y="${dist[1]}" font-size="7" fill="#C8102E" font-weight="700">${dist[2]}</text></svg>`;
+}
+function svgComo(k) {
+  const rueda = (cx, cy) => `<circle cx="${cx}" cy="${cy}" r="10" fill="#2b2b2b"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="#bcc5d3"/>`;
+  let body;
+  if (k === 'izq' || k === 'der') {
+    body = `<g ${k === 'izq' ? 'transform="translate(160 0) scale(-1 1)"' : ''}>
+      <rect x="22" y="50" width="116" height="22" rx="4" fill="#e8edf6" stroke="#0B2A5B" stroke-width="1.6"/>
+      <rect x="22" y="42" width="38" height="9" fill="#e8edf6" stroke="#0B2A5B" stroke-width="1.6"/>
+      <polygon points="64,50 72,30 104,30 114,50" fill="#e8edf6" stroke="#0B2A5B" stroke-width="1.6"/>
+      <polygon points="75,34 87,34 87,49 68,49" fill="#9fb4d6"/><polygon points="90,34 102,34 108,49 90,49" fill="#9fb4d6"/>
+      <rect x="132" y="54" width="6" height="6" fill="#f2c200"/><rect x="22" y="54" width="4" height="6" fill="#c8102e"/>${rueda(46, 74)}${rueda(112, 74)}</g>`;
+  } else {
+    const trasera = k === 'trasera';
+    body = `<rect x="50" y="${trasera ? 34 : 40}" width="60" height="${trasera ? 40 : 34}" rx="6" fill="#e8edf6" stroke="#0B2A5B" stroke-width="1.6"/>
+      ${trasera ? '<rect x="62" y="24" width="36" height="10" rx="2" fill="#cfd9ea" stroke="#0B2A5B" stroke-width="1.2"/><rect x="52" y="46" width="9" height="12" rx="2" fill="#c8102e"/><rect x="99" y="46" width="9" height="12" rx="2" fill="#c8102e"/>'
+        : '<polygon points="58,40 66,24 94,24 102,40" fill="#9fb4d6" stroke="#0B2A5B" stroke-width="1.4"/><circle cx="60" cy="58" r="5" fill="#f2c200"/><circle cx="100" cy="58" r="5" fill="#f2c200"/><rect x="70" y="54" width="20" height="10" rx="2" fill="#555"/>'}
+      <rect x="68" y="${trasera ? 62 : 66}" width="24" height="8" rx="1.5" fill="#fff" stroke="#0B2A5B" stroke-width="1"/>
+      <rect x="48" y="74" width="64" height="6" rx="2" fill="#0B2A5B"/><rect x="44" y="66" width="9" height="18" rx="2" fill="#2b2b2b"/><rect x="107" y="66" width="9" height="18" rx="2" fill="#2b2b2b"/>`;
+  }
+  return `<svg viewBox="0 0 160 110" class="sk" role="img" aria-label="Cómo debe verse la foto">
+    <rect x="3" y="3" width="154" height="104" rx="6" fill="#f7f9fc" stroke="#0B2A5B" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <path d="M10 22v-12h12M150 22v-12h-12M10 82v12h12M150 82v12h-12" stroke="#C8102E" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <g transform="translate(0 6)">${body}</g><text x="80" y="104" font-size="7" text-anchor="middle" fill="#667488">Vehículo completo dentro del recuadro</text></svg>`;
+}
+
+/* Vehículos (manager / solo lectura intermedio) */
+function vVehiculos(v) {
+  const ro = !esManager();
+  const lista = Object.entries(S.vehiculos || {});
+  v.innerHTML = `${ro ? '' : `<div class="card"><h3>Agregar / editar camioneta</h3><input type="hidden" id="vId">
+    <div class="row"><div><label class="f">Patente</label><input type="text" id="vP" autocapitalize="characters" placeholder="Ej: ABCD-12"></div><div><label class="f">Marca y modelo</label><input type="text" id="vN" placeholder="Ej: Toyota Hilux"></div></div>
+    <div class="row"><div><label class="f">Año</label><input type="text" id="vA" inputmode="numeric"></div><div><label class="f">Ubicación / asignación</label><input type="text" id="vU"></div></div>
+    <p class="row"><button class="btn" id="vG">Guardar camioneta</button><button class="btn ghost" id="vL">Limpiar</button></p></div>`}
+    <div class="card"><h3>Camionetas · ${esc(FAENAS[S.faena])} (${lista.length})</h3>${lista.length ? `<div class="tablewrap"><table><thead><tr><th>Patente</th><th>Vehículo</th><th></th></tr></thead><tbody>${lista.map(([id, a]) => `<tr><td><b>${esc(a.codigo)}</b></td><td>${esc(a.nombre)}<div class="muted">${esc(a.anio || '')} ${esc(a.ubicacion || '')}</div></td><td>${ro ? (a.activo === false ? '<span class="muted">Inactiva</span>' : '') : `<button class="btn ghost sm" data-e="${id}">Editar</button> <button class="btn sm ${a.activo === false ? 'ok' : 'ghost'}" data-x="${id}">${a.activo === false ? 'Activar' : 'Desactivar'}</button> <button class="btn red sm" data-del="${id}">Eliminar</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<span class="muted">Aún no hay camionetas registradas.</span>'}</div>`;
+  if (ro) return;
+  const limpiar = () => { ['vId', 'vP', 'vN', 'vA', 'vU'].forEach(i => $('#' + i).value = ''); };
+  $('#vL').onclick = limpiar;
+  $('#vG').onclick = async () => {
+    const pat = $('#vP').value.trim().toUpperCase(), n = $('#vN').value.trim();
+    if (!pat || !n) return alert('Ingresa la patente y la marca/modelo.');
+    const id = $('#vId').value || db.ref(fp('activos')).push().key; const prev = S.vehiculos[id] || {};
+    try { await db.ref(fp('activos/' + id)).set(Object.assign({}, prev, { nombre: n, codigo: pat, tipo: 'camioneta', anio: $('#vA').value.trim(), ubicacion: $('#vU').value.trim(), activo: prev.activo !== false })); toast('Camioneta guardada'); limpiar(); } catch (e) { alert(errTxt(e)); }
+  };
+  v.querySelector('tbody') && (v.querySelector('tbody').onclick = async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.e) { const a = S.vehiculos[b.dataset.e]; $('#vId').value = b.dataset.e; $('#vP').value = a.codigo || ''; $('#vN').value = a.nombre; $('#vA').value = a.anio || ''; $('#vU').value = a.ubicacion || ''; window.scrollTo(0, 0); }
+    if (b.dataset.del) { const a = S.vehiculos[b.dataset.del]; if (!confirm('¿Eliminar la camioneta ' + a.codigo + '?\n\nDejará de aparecer. Los checklists ya guardados se conservan.')) return; try { await db.ref(fp('activos/' + b.dataset.del)).update({ eliminado: true, activo: false, bajaTs: firebase.database.ServerValue.TIMESTAMP, bajaPor: S.perfil.username }); toast('Camioneta eliminada'); } catch (x) { alert(errTxt(x)); } }
+    if (b.dataset.x) { const a = S.vehiculos[b.dataset.x]; try { await db.ref(fp('activos/' + b.dataset.x + '/activo')).set(a.activo === false); } catch (x) { alert(errTxt(x)); } }
+  });
+}
+
+/* Nuevo checklist de camioneta */
+function vNuevoCam(v) {
+  const veh = Object.entries(S.vehiculos || {}).filter(([, a]) => a.activo !== false);
+  const a = S.vehiculos[CV.vehId]; if (CV.vehId && !a) CV.vehId = '';
+  const items = ITEMS_CAM.filter(i => i.fase === 'ambas' || i.fase === CV.fase);
+  if (CV.items.length !== items.length || CV.items.some((x, i) => x.id !== items[i].id)) CV.items = items.map(i => ({ id: i.id, g: i.g, t: i.t, crit: !!i.crit, r: '', c: '' }));
+  let grupo = '';
+  v.innerHTML = `<div class="card"><h2>Check list de camioneta</h2>
+    <label class="f">Momento</label><div class="seg" id="vFase"><button data-f="antes" class="ok ${CV.fase === 'antes' ? 'on' : ''}">Salida (antes del uso)</button><button data-f="despues" class="ok ${CV.fase === 'despues' ? 'on' : ''}">Retorno (después del uso)</button></div>
+    <label class="f">Camioneta</label><select id="vSel"><option value="">— Selecciona una camioneta —</option>${veh.map(([id, x]) => `<option value="${id}" ${id === CV.vehId ? 'selected' : ''}>${esc(x.codigo)} · ${esc(x.nombre)}</option>`).join('')}</select>
+    ${!veh.length ? '<div class="msg inf">No hay camionetas cargadas. Un manager debe crearlas en la pestaña Camionetas.</div>' : ''}
+    <label class="f">Faena / lugar de trabajo</label><input type="text" id="vLugar" value="${esc(CV.lugar || localStorage.getItem('ce_lugar') || '')}" placeholder="Ej: Mina Los Colorados – Planta">
+    <div class="row"><div><label class="f">Kilometraje (km)</label><input type="text" id="vKm" inputmode="numeric" value="${esc(CV.km)}"></div><div><label class="f">Combustible</label><select id="vComb"><option value="">—</option>${COMBUSTIBLE.map(c => `<option ${CV.comb === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div></div>
+  ${a ? `<div class="card"><h3>Inspección · ${esc(a.codigo)}</h3>${CV.items.map((it, i) => { const h = it.g !== grupo ? `<div class="muted" style="margin:10px 0 6px;font-weight:700;text-transform:uppercase">${esc(it.g)}</div>` : ''; grupo = it.g; return h + `<div class="item ${it.crit ? 'crit' : ''}" data-i="${i}"><div class="t">${esc(it.t)}${it.crit ? ' <span class="pill p-fs">crítico</span>' : ''}</div>
+      <div class="seg"><button class="ok ${it.r === 'ok' ? 'on' : ''}" data-r="ok">✔ OK</button><button class="falla ${it.r === 'falla' ? 'on' : ''}" data-r="falla">✖ Falla</button><button class="na ${it.r === 'na' ? 'on' : ''}" data-r="na">N/A</button></div>
+      ${it.r === 'falla' ? `<input type="text" class="cm" placeholder="Describe la falla (obligatorio)" value="${esc(it.c)}">` : ''}</div>`; }).join('')}</div>
+    <div class="card"><h3>Fotografías de los 4 lados <span class="muted">(obligatorias)</span></h3>
+      <p class="muted">Sigue el bosquejo de cada lado: la figura de la izquierda muestra <b>dónde pararse</b> y la de la derecha <b>cómo debe verse</b> la foto. Cada foto queda con fecha, hora y patente.</p>
+      <input type="file" id="vFile" accept="image/*" capture="environment" class="hide">
+      <div class="lados">${LADOS.map(l => `<div class="lado ${CV.fotos[l.k] ? 'listo' : ''}"><h4>${l.t}</h4><div class="skrow">${svgDonde(l.k)}${CV.fotos[l.k] ? `<img src="${CV.fotos[l.k]}" class="foto" data-z="${l.k}">` : svgComo(l.k)}</div><p class="muted">${l.tip}</p><button class="btn ${CV.fotos[l.k] ? 'ghost' : ''} full" data-l="${l.k}">${CV.fotos[l.k] ? '↻ Repetir foto' : '📷 Tomar foto ' + l.t.toLowerCase().split(' (')[0]}</button></div>`).join('')}</div>
+      <h3 style="margin-top:14px">Fotos adicionales <span class="muted">(daños, tablero, tolva – máx. 3)</span></h3>
+      <div class="row"><button class="btn ghost" data-l="extra">📷 Agregar foto adicional</button></div><div class="thumbs" id="vExtras"></div></div>
+    <div class="card"><h3>Resultado</h3>
+      <label class="f">Estado general de la camioneta</label><select id="vEst"><option value="">— Selecciona —</option>${Object.entries(ESTADOS).map(([k, x]) => `<option value="${k}" ${CV.estado === k ? 'selected' : ''}>${x[0]}</option>`).join('')}</select>
+      <label class="f">Observaciones</label><textarea id="vObs" placeholder="Novedades, daños, acciones tomadas…">${esc(CV.obs)}</textarea></div>
+    <div class="card"><h3>Firma del trabajador</h3><p class="muted">Yo, <b>${esc(S.perfil.nombre)}</b>, declaro haber inspeccionado la camioneta y que la información registrada es veraz.</p>
+      <canvas id="firma"></canvas><div class="row" style="margin-top:8px"><button class="btn ghost sm" id="bLimpia">Borrar firma</button></div></div>
+    <div class="stickybar"><div class="in"><button class="btn red full" id="vEnviar">Guardar checklist</button></div></div>` : ''}`;
+  $('#vFase').onclick = (e) => { const b = e.target.closest('button'); if (b) { CV.fase = b.dataset.f; vNuevoCam(v); } };
+  $('#vSel').onchange = (e) => { CV.vehId = e.target.value; CV.items = []; vNuevoCam(v); };
+  $('#vLugar').oninput = (e) => { CV.lugar = e.target.value; }; $('#vKm').oninput = (e) => { CV.km = e.target.value; }; $('#vComb').onchange = (e) => { CV.comb = e.target.value; };
+  if (!a) return;
+  v.querySelectorAll('.item').forEach(el => {
+    const i = +el.dataset.i;
+    el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { CV.items[i].r = b.dataset.r; if (b.dataset.r !== 'falla') CV.items[i].c = ''; const f = CV.items.filter(x => x.r === 'falla'); if (f.length) CV.estado = f.some(x => x.crit) ? 'fuera' : 'observaciones'; else if (CV.items.every(x => x.r)) CV.estado = 'operativo'; const y = window.scrollY; vNuevoCam(v); window.scrollTo(0, y); });
+    const cm = el.querySelector('.cm'); if (cm) cm.oninput = () => { CV.items[i].c = cm.value; };
+  });
+  let destino = null;
+  v.querySelectorAll('button[data-l]').forEach(b => b.onclick = () => { destino = b.dataset.l; if (destino === 'extra' && CV.extras.length >= 3) return toast('Máximo 3 fotos adicionales'); $('#vFile').value = ''; $('#vFile').click(); });
+  $('#vFile').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f || !destino) return;
+    const lado = LADOS.find(l => l.k === destino); const etq = lado ? lado.t : 'Adicional';
+    try { const img = await comprimir(f, `${fmt(Date.now())} · ${S.perfil.nombre} · ${a.codigo} · ${etq}`); if (lado) CV.fotos[destino] = img; else CV.extras.push(img); const y = window.scrollY; vNuevoCam(v); window.scrollTo(0, y); } catch (x) { toast(x.message); }
+  };
+  v.querySelectorAll('img.foto').forEach(im => im.onclick = () => lightbox(im.src));
+  const ex = $('#vExtras'); ex.innerHTML = CV.extras.map((f, i) => `<div class="thumb"><img src="${f}" data-z="${i}"><button data-d="${i}">×</button></div>`).join('');
+  ex.onclick = (e) => { const d = e.target.dataset; if (d.d != null) { CV.extras.splice(+d.d, 1); vNuevoCam(v); } else if (d.z != null) lightbox(CV.extras[+d.z]); };
+  $('#vEst').onchange = (e) => { CV.estado = e.target.value; }; $('#vObs').oninput = (e) => { CV.obs = e.target.value; };
+  initFirma(); $('#vEnviar').onclick = enviarCam;
+}
+async function enviarCam() {
+  const a = S.vehiculos[CV.vehId]; const err = [];
+  if (!a) err.push('Selecciona una camioneta.');
+  const lugar = ($('#vLugar').value || '').trim(); if (!lugar) err.push('Indica la faena / lugar.');
+  if (!/^\d+([.,]\d+)?$/.test((CV.km || '').trim())) err.push('Ingresa el kilometraje (solo números).');
+  if (!CV.comb) err.push('Indica el nivel de combustible.');
+  if (CV.items.some(i => !i.r)) err.push('Responde todos los ítems del checklist.');
+  if (CV.items.some(i => i.r === 'falla' && !i.c.trim())) err.push('Describe cada falla marcada.');
+  const faltan = LADOS.filter(l => !CV.fotos[l.k]).map(l => l.t); if (faltan.length) err.push('Faltan fotos: ' + faltan.join(', ') + '.');
+  if (!CV.estado) err.push('Selecciona el estado general.');
+  if (CV.items.some(i => i.r === 'falla' && i.crit) && CV.estado !== 'fuera') err.push('Hay una falla en un ítem crítico: la camioneta debe quedar Fuera de servicio.');
+  if (!CL.firmado) err.push('Falta la firma del trabajador.');
+  if (err.length) return alert('Falta completar:\n\n• ' + err.join('\n• '));
+  const btn = $('#vEnviar'); btn.disabled = true; btn.textContent = 'Guardando…';
+  try {
+    localStorage.setItem('ce_lugar', lugar);
+    const id = db.ref(fp('registros/' + S.perfil.uid)).push().key;
+    const fotos = LADOS.map(l => CV.fotos[l.k]).concat(CV.extras); const labels = LADOS.map(l => l.t).concat(CV.extras.map((_, i) => 'Adicional ' + (i + 1)));
+    const reg = { modulo: 'camioneta', faena: S.faena, ts: firebase.database.ServerValue.TIMESTAMP, uid: S.perfil.uid, nombre: S.perfil.nombre, usuario: S.perfil.username, activoId: CV.vehId, activoNombre: a.nombre, activoCodigo: a.codigo, tipo: 'camioneta', fase: CV.fase, lugar, km: CV.km.trim(), comb: CV.comb, estado: CV.estado, obs: (CV.obs || '').trim(), items: CV.items.map(i => ({ t: i.t, r: i.r, c: i.c || '', crit: i.crit })), nFotos: fotos.length, fotosLabels: labels, fallas: CV.items.filter(i => i.r === 'falla').length, firma: firmaDataUrl() };
+    const up = {}; up[fp('registros/' + S.perfil.uid + '/' + id)] = reg; up[fp('fotos/' + S.perfil.uid + '/' + id)] = fotos;
+    await db.ref().update(up);
+    Object.assign(CV, { vehId: '', items: [], fotos: {}, extras: [], km: '', comb: '', estado: '', obs: '' }); S.registros = null;
+    toast('✔ Checklist de camioneta guardado'); irTab('registros');
+  } catch (e) { btn.disabled = false; btn.textContent = 'Guardar checklist'; alert('No se pudo guardar: ' + errTxt(e)); }
 }
 
 /* ---------- Arranque ---------- */
