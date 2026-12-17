@@ -82,7 +82,7 @@ function errTxt(e) {
 
 /* ---------- Pantalla de acceso ---------- */
 function showOnly(id) { ['boot', 'auth', 'app'].forEach(x => $('#' + x).classList.toggle('hide', x !== id)); }
-function logoHtml() { return `<div class="logo"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.4 2.4L15.7 9.6" stroke="#C8102E" stroke-width="2.2"/></svg><h1>${esc(OPT.tituloApp || 'Control de Equipos')}</h1><div></div><span class="muted">${esc(OPT.nombreEmpresa || '')}</span></div>`; }
+function logoHtml() { return `<div class="logo"><img src="logo.png" alt="CPF Ingeniería Ltda" style="width:210px;max-width:70%;height:auto"><h1>${esc(OPT.tituloApp || 'Control de Equipos')}</h1><div></div></div>`; }
 
 function pantallaSetup() {
   const a = $('#auth'); showOnly('auth');
@@ -151,10 +151,10 @@ async function onSesion(user) {
 /* ---------- Shell ---------- */
 function iniciarApp() {
   showOnly('app');
-  $('#hTitulo').innerHTML = `${esc(OPT.tituloApp || 'Control de Equipos')}<small>${esc(S.perfil.nombre)} · ${esc(OPT.nombreEmpresa || '')}</small>`;
+  $('#hTitulo').innerHTML = `<img src="logo.png" alt="CPF" class="hlogo">${esc(OPT.tituloApp || 'Control de Equipos')}<small>${esc(S.perfil.nombre)} · ${esc(OPT.nombreEmpresa || '')}</small>`;
   const r = $('#hRol'); r.textContent = esManager() ? 'Manager' : 'Invitado'; r.className = 'badge' + (esManager() ? ' manager' : '');
   $('#btnSalir').onclick = () => auth.signOut();
-  const aRef = db.ref('activos'); const aCb = aRef.on('value', s => { S.activos = s.val() || {}; if (['nuevo', 'panel', 'activos'].includes(S.tab)) render(); });
+  const aRef = db.ref('activos'); const aCb = aRef.on('value', s => { S.activosAll = s.val() || {}; S.activos = {}; Object.entries(S.activosAll).forEach(([k, a]) => { if (!a.eliminado) S.activos[k] = a; }); if (['nuevo', 'panel', 'activos'].includes(S.tab)) render(); });
   S.listeners.push(() => aRef.off('value', aCb));
   const tabs = esManager() ? [['panel', 'Panel'], ['nuevo', 'Nuevo checklist'], ['registros', 'Registros'], ['activos', 'Activos'], ['usuarios', 'Usuarios']] : [['nuevo', 'Nuevo checklist'], ['registros', 'Mis registros']];
   $('#tabs').innerHTML = tabs.map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join('');
@@ -373,13 +373,13 @@ async function detalle(r) {
 /* ---------- Activos (manager) ---------- */
 function vActivos(v) {
   const lista = Object.entries(S.activos);
-  const faltan = Object.keys(ACTIVOS_INVENTARIO).filter(k => !S.activos[k]).length;
+  const faltan = Object.keys(ACTIVOS_INVENTARIO).filter(k => !(S.activosAll || {})[k]).length;
   v.innerHTML = `<div class="card"><h3>Agregar / editar equipo</h3><input type="hidden" id="aId">
     <div class="row"><div><label class="f">Nombre</label><input type="text" id="aN"></div><div><label class="f">Código</label><input type="text" id="aC"></div></div>
     <div class="row"><div><label class="f">Tipo</label><select id="aT">${Object.entries(TIPOS).map(([k, x]) => `<option value="${k}">${x}</option>`).join('')}</select></div><div><label class="f">Ubicación base</label><input type="text" id="aU"></div></div>
     <p class="row"><button class="btn" id="aG">Guardar equipo</button><button class="btn ghost" id="aL">Limpiar</button></p>
     ${faltan ? `<button class="btn ghost full" id="aS">Cargar inventario Mina Los Colorados (${faltan} activos)</button>` : ''}</div>
-    <div class="card"><h3>Equipos (${lista.length})</h3><div class="tablewrap"><table><thead><tr><th>Código</th><th>Equipo</th><th>Tipo</th><th></th></tr></thead><tbody>${lista.map(([id, a]) => `<tr><td>${esc(a.codigo)}</td><td>${esc(a.nombre)}${a.cantidad > 1 ? ' <b>(x' + a.cantidad + ')</b>' : ''}<div class="muted">${esc(a.marca || '')} · ${esc(a.ubicacion || '')}</div>${a.estadoInv && a.estadoInv !== 'Operativo' ? '<div class="muted" style="color:var(--rojo)">' + esc(a.estadoInv) + '</div>' : ''}</td><td>${esc(TIPOS[a.tipo] || '')}</td><td><button class="btn ghost sm" data-e="${id}">Editar</button> <button class="btn sm ${a.activo === false ? 'ok' : 'ghost'}" data-x="${id}">${a.activo === false ? 'Activar' : 'Desactivar'}</button></td></tr>`).join('')}</tbody></table></div></div>`;
+    <div class="card"><h3>Equipos (${lista.length})</h3><div class="tablewrap"><table><thead><tr><th>Código</th><th>Equipo</th><th>Tipo</th><th></th></tr></thead><tbody>${lista.map(([id, a]) => `<tr><td>${esc(a.codigo)}</td><td>${esc(a.nombre)}${a.cantidad > 1 ? ' <b>(x' + a.cantidad + ')</b>' : ''}<div class="muted">${esc(a.marca || '')} · ${esc(a.ubicacion || '')}</div>${a.estadoInv && a.estadoInv !== 'Operativo' ? '<div class="muted" style="color:var(--rojo)">' + esc(a.estadoInv) + '</div>' : ''}</td><td>${esc(TIPOS[a.tipo] || '')}</td><td><button class="btn ghost sm" data-e="${id}">Editar</button> <button class="btn sm ${a.activo === false ? 'ok' : 'ghost'}" data-x="${id}">${a.activo === false ? 'Activar' : 'Desactivar'}</button> <button class="btn red sm" data-del="${id}">Eliminar</button></td></tr>`).join('')}</tbody></table></div></div>`;
   const limpiar = () => { ['aId', 'aN', 'aC', 'aU'].forEach(i => $('#' + i).value = ''); };
   $('#aL').onclick = limpiar;
   $('#aG').onclick = async () => {
@@ -387,10 +387,11 @@ function vActivos(v) {
     const id = $('#aId').value || db.ref('activos').push().key; const prev = S.activos[id] || {};
     try { await db.ref('activos/' + id).set(Object.assign({}, prev, { nombre: n, codigo: $('#aC').value.trim(), tipo: $('#aT').value, ubicacion: $('#aU').value.trim(), activo: prev.activo !== false })); toast('Equipo guardado'); } catch (e) { alert(errTxt(e)); }
   };
-  if ($('#aS')) $('#aS').onclick = async () => { const up = {}; Object.entries(ACTIVOS_INVENTARIO).forEach(([k, a]) => { if (!S.activos[k]) up['activos/' + k] = a; }); try { await db.ref().update(up); toast('Inventario cargado'); } catch (e) { alert(errTxt(e)); } };
+  if ($('#aS')) $('#aS').onclick = async () => { const up = {}; Object.entries(ACTIVOS_INVENTARIO).forEach(([k, a]) => { if (!(S.activosAll || {})[k]) up['activos/' + k] = a; }); try { await db.ref().update(up); toast('Inventario cargado'); } catch (e) { alert(errTxt(e)); } };
   v.querySelector('tbody').onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.e) { const a = S.activos[b.dataset.e]; $('#aId').value = b.dataset.e; $('#aN').value = a.nombre; $('#aC').value = a.codigo || ''; $('#aT').value = a.tipo; $('#aU').value = a.ubicacion || ''; window.scrollTo(0, 0); }
+    if (b.dataset.del) { const a = S.activos[b.dataset.del]; if (!confirm('¿Eliminar "' + a.nombre + '" (' + (a.codigo || 's/código') + ')?\n\nDejará de aparecer en la plataforma. Los checklists ya guardados se conservan.')) return; try { await db.ref('activos/' + b.dataset.del).update({ eliminado: true, activo: false, bajaTs: firebase.database.ServerValue.TIMESTAMP, bajaPor: S.perfil.username }); toast('Activo eliminado'); } catch (x) { alert(errTxt(x)); } }
     if (b.dataset.x) { const a = S.activos[b.dataset.x]; await db.ref('activos/' + b.dataset.x + '/activo').set(a.activo === false); }
   };
 }
