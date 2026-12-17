@@ -3,11 +3,13 @@
 //  Consola Firebase > Configuración del proyecto > Tus apps > Web
 // ============================================================
 window.FIREBASE_CONFIG = {
-  apiKey: "PEGA_AQUI_TU_API_KEY",
-  authDomain: "TU-PROYECTO.firebaseapp.com",
-  databaseURL: "https://TU-PROYECTO-default-rtdb.firebaseio.com",
-  projectId: "TU-PROYECTO",
-  appId: "PEGA_AQUI_TU_APP_ID"
+  apiKey: "AIzaSyD8_tMLwstGOnxdDk70t1ddq2j-8nGzOKc",
+  authDomain: "checklist-equipos-moncon.firebaseapp.com",
+  databaseURL: "https://checklist-equipos-moncon-default-rtdb.firebaseio.com", // verifica en Realtime Database > Datos
+  projectId: "checklist-equipos-moncon",
+  storageBucket: "checklist-equipos-moncon.firebasestorage.app",
+  messagingSenderId: "753802111891",
+  appId: "1:753802111891:web:9d934886431f0daa889666"
 };
 
 window.APP_OPCIONES = {
