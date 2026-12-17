@@ -60,13 +60,18 @@ tr.click{cursor:pointer}tr.click:hover{background:#f0f4fb}
 .stickybar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--bd);padding:10px 12px;z-index:15}.stickybar .in{max-width:980px;margin:0 auto}
 
 main{padding:14px 12px 90px}#view{max-width:980px;margin:0 auto}
-#menu{position:fixed;top:61px;right:0;bottom:0;width:230px;background:#fff;border-left:1px solid var(--bd);padding:12px;z-index:30;overflow:auto;transition:transform .25s}
+#menu{position:fixed;top:61px;left:0;bottom:0;width:250px;background:#fff;border-right:1px solid var(--bd);padding:12px;z-index:30;overflow:auto;transition:transform .25s}
 #menu h4{font-size:.72rem;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:4px 4px 10px}
-#menu button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:#f2f5fa;padding:13px 12px;border-radius:12px;font-weight:700;color:var(--azul);cursor:pointer;margin-bottom:8px;line-height:1.2}
+#menu .mg{margin-bottom:14px}
+#menu .mh{font-weight:800;color:var(--azul);font-size:.86rem;line-height:1.25;padding:8px 8px;border-bottom:2px solid var(--rojo);margin-bottom:4px}
+#menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:10px;font-weight:600;color:var(--tx);cursor:pointer;margin-bottom:2px}
+#menu button.sub{padding-left:26px;font-size:.93rem}
+#menu button.top{background:#f2f5fa;color:var(--azul);font-weight:800;padding:12px}
+#menu button:hover{background:#eaf0fa}
 #menu button.on{background:var(--azul);color:#fff;box-shadow:inset 4px 0 0 var(--rojo)}
 #btnMenu{display:none}
-@media(min-width:900px){nav.tabs{margin-right:230px}main{margin-right:230px}.stickybar{right:230px}}
-@media(max-width:899px){#btnMenu{display:inline-block}#menu{transform:translateX(105%);box-shadow:-8px 0 24px rgba(0,0,0,.25)}#menu.open{transform:none}}
+@media(min-width:900px){main{margin-left:250px}.stickybar{left:250px}}
+@media(max-width:899px){#btnMenu{display:inline-block}#menu{transform:translateX(-105%);box-shadow:8px 0 24px rgba(0,0,0,.25)}#menu.open{transform:none}}
 .lados{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
 .lado{border:2px solid var(--bd);border-radius:14px;padding:10px;background:#fff}.lado.listo{border-color:var(--ok)}
 .lado h4{margin:0 0 6px;color:var(--azul)}.skrow{display:grid;grid-template-columns:.8fr 1.2fr;gap:8px;align-items:center}
@@ -79,17 +84,16 @@ main{padding:14px 12px 90px}#view{max-width:980px;margin:0 auto}
 <div id="boot" class="login"><div class="card"><p class="muted">Cargando…</p></div></div>
 <div id="auth" class="login hide"></div>
 <div id="app" class="hide">
-  <header class="top"><h1 id="hTitulo"></h1><select id="faenaSel" class="hide" style="width:auto;padding:6px 8px;font-size:.8rem"></select><span id="hRol" class="badge"></span><button class="btn sm ghost" id="btnMenu" title="Menú">☰ Menú</button><button class="btn sm ghost" id="btnSalir">Salir</button></header>
-  <aside id="menu"><h4>Menú</h4><button data-m="equipos"><span>🛠</span><span>Check List de Uso de Equipos</span></button><button data-m="camionetas"><span>🛻</span><span>Check List de Camionetas</span></button></aside>
-  <nav class="tabs" id="tabs"></nav>
+  <header class="top"><button class="btn sm ghost" id="btnMenu" title="Menú">☰</button><h1 id="hTitulo"></h1><select id="faenaSel" class="hide" style="width:auto;padding:6px 8px;font-size:.8rem"></select><span id="hRol" class="badge"></span><button class="btn sm ghost" id="btnSalir">Salir</button></header>
+  <aside id="menu"></aside>
   <main><div id="view"></div></main>
 </div>
 <div id="modalRoot"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="fondo.js?v=5"></script>
-<script src="firebase-config.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="fondo.js?v=6"></script>
+<script src="firebase-config.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

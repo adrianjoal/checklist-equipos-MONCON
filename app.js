@@ -179,31 +179,29 @@ function iniciarApp() {
   fs.classList.toggle('hide', !multi);
   if (multi) { fs.innerHTML = optsFaena(S.faena); fs.onchange = () => { S.faena = fs.value; localStorage.setItem('ce_faena', S.faena); S.registros = null; S.activos = {}; S.vehiculos = {}; S.activosAll = {}; CL.activoId = ''; CV.vehId = ''; CL.items = []; CL.fotos = []; attachActivos(); render(); }; }
   attachActivos(); S.listeners.push(() => S.offActivos && S.offActivos());
-  $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) irTab(b.dataset.t); };
   const mn = $('#menu'); $('#btnMenu').onclick = () => mn.classList.toggle('open');
-  mn.onclick = (e) => { const b = e.target.closest('button[data-m]'); if (b) { cambiarModulo(b.dataset.m); mn.classList.remove('open'); } };
-  cambiarModulo('equipos');
+  pintaMenu();
+  mn.onclick = (e) => { const b = e.target.closest('button[data-m]'); if (!b) return; if (S.modulo !== b.dataset.m) { S.modulo = b.dataset.m; S.registros = null; } irTab(b.dataset.t); mn.classList.remove('open'); };
+  S.modulo = 'equipos'; irTab(tabsDe('equipos')[0][0]);
 }
 function tabsDe(m) {
   if (m === 'camionetas') return esManager() ? [['nuevo', 'Nuevo checklist'], ['registros', 'Registros'], ['vehiculos', 'Camionetas']] : esIntermedio() ? [['registros', 'Registros'], ['vehiculos', 'Camionetas']] : [['nuevo', 'Nuevo checklist'], ['registros', 'Mis registros']];
-  return esManager() ? [['panel', 'Panel'], ['nuevo', 'Nuevo checklist'], ['registros', 'Registros'], ['activos', 'Activos'], ['usuarios', 'Usuarios']]
+  return esManager() ? [['panel', 'Panel'], ['nuevo', 'Nuevo checklist'], ['registros', 'Registros'], ['activos', 'Activos']]
     : esIntermedio() ? [['panel', 'Panel'], ['registros', 'Registros'], ['activos', 'Activos']]
     : [['nuevo', 'Nuevo checklist'], ['registros', 'Mis registros']];
 }
-function cambiarModulo(m) {
-  S.modulo = m; S.registros = null;
-  document.querySelectorAll('#menu button[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-  const tabs = tabsDe(m);
-  $('#tabs').innerHTML = tabs.map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join('');
-  irTab(tabs[0][0]);
+function pintaMenu() {
+  const grupo = (m, icono, titulo) => `<div class="mg"><div class="mh">${icono} ${titulo}</div>${tabsDe(m).map(t => `<button class="sub" data-m="${m}" data-t="${t[0]}">${t[1]}</button>`).join('')}</div>`;
+  $('#menu').innerHTML = '<h4>Menú</h4>' + grupo('equipos', '🛠', 'Check List de Uso de Equipos') + grupo('camionetas', '🛻', 'Check List de Camionetas')
+    + (esManager() ? '<div class="mg"><button class="top" data-m="usuarios" data-t="usuarios">👥 Usuarios</button></div>' : '');
 }
 function irTab(t) {
-  S.tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  S.tab = t; document.querySelectorAll('#menu button[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === S.modulo && b.dataset.t === t));
   window.scrollTo(0, 0); render();
 }
 function render() {
   const v = $('#view');
-  const mapa = S.modulo === 'camionetas' ? { nuevo: vNuevoCam, registros: vRegistros, vehiculos: vVehiculos } : { panel: vPanel, nuevo: vNuevo, registros: vRegistros, activos: vActivos, usuarios: vUsuarios };
+  const mapa = S.modulo === 'usuarios' ? { usuarios: vUsuarios } : S.modulo === 'camionetas' ? { nuevo: vNuevoCam, registros: vRegistros, vehiculos: vVehiculos } : { panel: vPanel, nuevo: vNuevo, registros: vRegistros, activos: vActivos, usuarios: vUsuarios };
   (mapa[S.tab] || vNuevo)(v);
 }
 
