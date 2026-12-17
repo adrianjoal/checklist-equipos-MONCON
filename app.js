@@ -65,6 +65,7 @@ const ACTIVOS_EJEMPLO = [
 
 /* ---------- Firebase ---------- */
 const cfg = window.FIREBASE_CONFIG || {};
+if (cfg.projectId && !cfg.databaseURL) cfg.databaseURL = 'https://' + cfg.projectId + '-default-rtdb.firebaseio.com';
 const configurado = cfg.apiKey && !/PEGA_AQUI/.test(cfg.apiKey) && !/TU-PROYECTO/.test(cfg.databaseURL || '');
 let auth, db, secApp;
 const S = { user: null, perfil: null, registrando: false, tab: null, activos: {}, registros: null, usuarios: null, listeners: [] };
