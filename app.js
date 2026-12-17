@@ -82,6 +82,7 @@ function toast(msg, ms) { const t = document.createElement('div'); t.className =
 function errTxt(e) {
   const c = (e && e.code) || '';
   const m = { 'auth/invalid-credential': 'Usuario o clave incorrectos.', 'auth/wrong-password': 'Usuario o clave incorrectos.', 'auth/user-not-found': 'Usuario o clave incorrectos.', 'auth/email-already-in-use': 'Ese nombre de usuario ya existe.', 'auth/weak-password': 'La clave debe tener al menos 6 caracteres.', 'auth/network-request-failed': 'Sin conexión a internet.', 'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.', 'auth/operation-not-allowed': 'Activa "Correo/contraseña" en Firebase Authentication.', 'PERMISSION_DENIED': 'Sin permisos (revisa las reglas de la base de datos).' };
+  if ((c === 'PERMISSION_DENIED' || /permission_denied/i.test((e && e.message) || '')) && S.perfil) return 'Sin permisos. Diagnóstico → usuario: ' + S.perfil.username + ' · rol: ' + S.perfil.rol + ' · faena: ' + S.perfil.faena + ' · faena activa: ' + S.faena + '. Revisa que las reglas con "faenas" estén publicadas y que estos valores sean exactos.';
   return m[c] || (e && e.message) || 'Error inesperado.';
 }
 
