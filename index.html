@@ -8,7 +8,7 @@
 <style>
 :root{--azul:#0B2A5B;--azul2:#16408a;--rojo:#C8102E;--ok:#1b8a4b;--warn:#d98a00;--bg:#f2f5fa;--card:#fff;--tx:#18222f;--mut:#667488;--bd:#d9e0ec;--r:14px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);font-size:16px}
+body{margin:0;background:#050f24;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);font-size:16px}
 button,input,select,textarea{font:inherit}
 .hide{display:none!important}
 header.top{background:var(--azul);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;border-bottom:3px solid var(--rojo)}
@@ -38,7 +38,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul2);border-co
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.74rem;font-weight:700;color:#fff}
 .p-op{background:var(--ok)}.p-obs{background:var(--warn)}.p-fs{background:var(--rojo)}.p-pen{background:#7a8699}
 .login{max-width:420px;margin:7vh auto 0;padding:0 14px}
-.login .logo{text-align:center;margin-bottom:14px;color:var(--azul)}.login .logo img{display:block;margin:0 auto}
+.login .card{box-shadow:0 10px 40px rgba(0,0,0,.35)}.login .logo{text-align:center;margin-bottom:14px;color:#fff;background:rgba(255,255,255,.96);border-radius:16px;padding:14px 10px 10px}.login .logo h1{color:var(--azul)}.login .logo img{display:block;margin:0 auto}
 .login .logo h1{margin:6px 0 0;font-size:1.4rem}.login .logo div{height:5px;width:90px;background:var(--rojo);margin:8px auto;border-radius:3px}
 .msg{padding:10px 12px;border-radius:10px;font-size:.9rem;margin:10px 0}.msg.err{background:#fde8eb;color:#8d0c20}.msg.inf{background:#e6eefc;color:var(--azul)}.msg.ok{background:#e1f5e9;color:#0f6a37}
 .item{border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px}
@@ -74,7 +74,8 @@ tr.click{cursor:pointer}tr.click:hover{background:#f0f4fb}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js"></script>
-<script src="app.js"></script>
+<script src="fondo.js?v=3"></script>
+<script src="firebase-config.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

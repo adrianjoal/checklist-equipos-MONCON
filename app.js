@@ -87,7 +87,7 @@ function errTxt(e) {
 }
 
 /* ---------- Pantalla de acceso ---------- */
-function showOnly(id) { ['boot', 'auth', 'app'].forEach(x => $('#' + x).classList.toggle('hide', x !== id)); }
+function showOnly(id) { if (window.Fondo) Fondo.modo(id === 'app' ? 'claro' : 'oscuro'); ['boot', 'auth', 'app'].forEach(x => $('#' + x).classList.toggle('hide', x !== id)); }
 function logoHtml() { return `<div class="logo"><img src="logo.png" alt="CPF Ingeniería Ltda" style="width:210px;max-width:70%;height:auto"><h1>${esc(OPT.tituloApp || 'Control de Equipos')}</h1><div></div></div>`; }
 
 function pantallaSetup() {
