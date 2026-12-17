@@ -18,7 +18,6 @@ const COMUNES = [
   { id: 'cab', t: 'Cables, conectores y sensores sin cortes ni desgaste', fase: 'ambas' },
   { id: 'acc', t: 'Accesorios completos según inventario / maletín', fase: 'ambas' },
   { id: 'cal', t: 'Certificado de calibración vigente', fase: 'antes', crit: true },
-  { id: 'epp', t: 'EPP completo del operador y permiso de trabajo vigente', fase: 'antes', crit: true },
   { id: 'lim', t: 'Equipo limpio y guardado en su maletín', fase: 'despues' },
   { id: 'dat', t: 'Datos / mediciones respaldados', fase: 'despues' },
   { id: 'nov', t: 'Novedades o fallas informadas al supervisor', fase: 'despues' }
