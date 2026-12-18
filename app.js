@@ -168,7 +168,7 @@ async function onSesion(user) {
 function attachActivos() {
   if (S.offActivos) S.offActivos();
   const ref = db.ref(fp('activos'));
-  const cb = ref.on('value', sn => { S.activosAll = sn.val() || {}; S.activos = {}; S.vehiculos = {}; Object.entries(S.activosAll).forEach(([k, a]) => { if (a.eliminado) return; if (a.tipo === 'camioneta') S.vehiculos[k] = a; else S.activos[k] = a; }); if (['nuevo', 'panel', 'activos', 'vehiculos'].includes(S.tab)) render(); }, e => toast(errTxt(e)));
+  const cb = ref.on('value', sn => { S.activosAll = sn.val() || {}; S.activos = {}; S.vehiculos = {}; Object.entries(S.activosAll).forEach(([k, a]) => { if (a.eliminado) return; if (a.tipo === 'camioneta') S.vehiculos[k] = a; else S.activos[k] = a; }); if (S.modulo === 'inicio') { if (S.regsInicio) pintaInicio(); } else if (['nuevo', 'activos', 'vehiculos'].includes(S.tab)) render(); }, e => toast(errTxt(e)));
   S.offActivos = () => ref.off('value', cb);
 }
 function iniciarApp() {
@@ -179,7 +179,7 @@ function iniciarApp() {
   $('#btnSalir').onclick = () => auth.signOut();
   const fs = $('#faenaSel');
   fs.classList.toggle('hide', !multi);
-  if (multi) { fs.innerHTML = optsFaena(S.faena); fs.onchange = () => { S.faena = fs.value; localStorage.setItem('ce_faena', S.faena); S.registros = null; S.activos = {}; S.vehiculos = {}; S.activosAll = {}; CL.activoId = ''; CV.vehId = ''; CL.items = []; CL.fotos = []; attachActivos(); render(); }; }
+  if (multi) { fs.innerHTML = optsFaena(S.faena); fs.onchange = () => { S.regsInicio = null; S.faena = fs.value; localStorage.setItem('ce_faena', S.faena); S.registros = null; S.activos = {}; S.vehiculos = {}; S.activosAll = {}; CL.activoId = ''; CV.vehId = ''; CL.items = []; CL.fotos = []; attachActivos(); render(); }; }
   attachActivos(); S.listeners.push(() => S.offActivos && S.offActivos());
   const mn = $('#menu'); $('#btnMenu').onclick = () => mn.classList.toggle('open'); $('#menuBg').onclick = () => mn.classList.remove('open');
   ajustaHeader(); addEventListener('resize', ajustaHeader); addEventListener('orientationchange', () => setTimeout(ajustaHeader, 200)); if (window.ResizeObserver) new ResizeObserver(ajustaHeader).observe($('header.top'));
@@ -191,15 +191,16 @@ function iniciarApp() {
     const b = e.target.closest('button[data-m]'); if (!b) return;
     if (S.modulo !== b.dataset.m) { S.modulo = b.dataset.m; S.registros = null; } irTab(b.dataset.t); mn.classList.remove('open');
   };
-  S.modulo = 'equipos'; irTab(tabsDe('equipos')[0][0]);
+  S.modulo = 'inicio'; irTab('inicio');
 }
 function tabsDe(m) {
   if (m === 'camionetas') return esManager() ? [['nuevo', 'Nuevo checklist'], ['registros', 'Registros'], ['vehiculos', 'Camionetas']] : esIntermedio() ? [['registros', 'Registros'], ['vehiculos', 'Camionetas']] : [['nuevo', 'Nuevo checklist'], ['registros', 'Mis registros']];
-  return esManager() ? [['panel', 'Panel'], ['nuevo', 'Nuevo checklist'], ['registros', 'Registros'], ['activos', 'Activos']]
-    : esIntermedio() ? [['panel', 'Panel'], ['registros', 'Registros'], ['activos', 'Activos']]
+  return esManager() ? [['nuevo', 'Nuevo checklist'], ['registros', 'Registros'], ['activos', 'Activos']]
+    : esIntermedio() ? [['registros', 'Registros'], ['activos', 'Activos']]
     : [['nuevo', 'Nuevo checklist'], ['registros', 'Mis registros']];
 }
 const IC = {
+  inicio: '<path d="M3 11 12 3l9 8M5 9.5V20h14V9.5M10 20v-6h4v6"/>',
   wrench: '<path d="M14.7 6.3a4 4 0 0 0 5 5l-1 1-3-3-1 1 3 3-7.6 7.6a2.1 2.1 0 0 1-3-3l7.6-7.6-3-3 1-1 3 3 1-1a4 4 0 0 0-2-3z"/>',
   truck: '<path d="M2.5 16.5V7h11v9.5M13.5 10h4l3.5 3.5v3h-2.5M2.5 16.5H5M9 16.5h6.5"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.3c2 .8 3.2 2.7 3.2 5.7"/>',
@@ -217,7 +218,7 @@ const TITULO_MOD = { equipos: 'Uso de Equipos', camionetas: 'Camionetas' };
 function pintaMenu() {
   const g = (m, ic, t) => `<button class="rb" data-g="${m}" title="${t}">${ico(ic)}<span>${t}</span></button>`;
   const u = (m, ic, t, cl) => `<button class="rb ${cl || ''}" data-m="${m}" data-t="${m}" title="${t}">${ico(ic)}<span>${t}</span></button>`;
-  $('#menu').innerHTML = '<nav id="rail">' + g('equipos', 'wrench', 'Equipos') + g('camionetas', 'truck', 'Camionetas') + (esManager() ? u('usuarios', 'users', 'Usuarios') : '') + u('consulta', 'mail', 'Consulta', 'fin') + '</nav><div id="subp"></div>';
+  $('#menu').innerHTML = '<nav id="rail">' + u('inicio', 'inicio', 'Inicio') + g('equipos', 'wrench', 'Equipos') + g('camionetas', 'truck', 'Camionetas') + (esManager() ? u('usuarios', 'users', 'Usuarios') : '') + u('consulta', 'mail', 'Consulta', 'fin') + '</nav><div id="subp"></div>';
 }
 function ajustaHeader() { document.documentElement.style.setProperty('--hh', $('header.top').offsetHeight + 'px'); }
 function etiquetaTablas() { document.querySelectorAll('#view .tablewrap table').forEach(t => { const th = Array.from(t.querySelectorAll('thead th')).map(x => x.textContent.trim()); t.querySelectorAll('tbody tr').forEach(tr => Array.from(tr.children).forEach((td, i) => { if (td.tagName === 'TD' && td.getAttribute('data-l') === null) td.setAttribute('data-l', td.colSpan > 1 ? '' : (th[i] || '')); })); }); }
@@ -236,7 +237,7 @@ function irTab(t) {
 }
 function render() {
   const v = $('#view');
-  const mapa = S.modulo === 'consulta' ? { consulta: vConsulta } : S.modulo === 'usuarios' ? { usuarios: vUsuarios } : S.modulo === 'camionetas' ? { nuevo: vNuevoCam, registros: vRegistros, vehiculos: vVehiculos } : { panel: vPanel, nuevo: vNuevo, registros: vRegistros, activos: vActivos, usuarios: vUsuarios };
+  const mapa = S.modulo === 'inicio' ? { inicio: vInicio } : S.modulo === 'consulta' ? { consulta: vConsulta } : S.modulo === 'usuarios' ? { usuarios: vUsuarios } : S.modulo === 'camionetas' ? { nuevo: vNuevoCam, registros: vRegistros, vehiculos: vVehiculos } : { nuevo: vNuevo, registros: vRegistros, activos: vActivos, usuarios: vUsuarios };
   (mapa[S.tab] || vNuevo)(v);
 }
 
@@ -251,28 +252,102 @@ async function cargarRegistros(force) {
 }
 const pill = (e) => { const x = ESTADOS[e] || ['?', 'p-pen']; return `<span class="pill ${x[1]}">${x[0]}</span>`; };
 
-/* ---------- Panel (manager) ---------- */
-async function vPanel(v) {
-  v.innerHTML = '<div class="card muted">Cargando panel…</div>';
+/* ---------- Inicio: dashboard general ---------- */
+const COL = { operativo: '#1b8a4b', observaciones: '#d98a00', fuera: '#C8102E', sin: '#b6c2d6' };
+const DIA = 86400000;
+const hace = (ts) => { const m = Math.round((Date.now() - ts) / 60000); if (m < 1) return 'ahora'; if (m < 60) return 'hace ' + m + ' min'; const h = Math.round(m / 60); if (h < 24) return 'hace ' + h + ' h'; const d = Math.round(h / 24); return 'hace ' + d + (d === 1 ? ' día' : ' días'); };
+const lista = (arr, n) => arr.slice(0, n).map(esc).join(', ') + (arr.length > n ? ' y ' + (arr.length - n) + ' más' : '');
+function svgBarras(regs) {
+  const h0 = hoy0(), dias = [];
+  for (let i = 13; i >= 0; i--) dias.push({ t: h0 - i * DIA, op: 0, ob: 0, fs: 0 });
+  regs.forEach(r => { const d = dias.find(x => r.ts >= x.t && r.ts < x.t + DIA); if (!d) return; if (r.estado === 'fuera') d.fs++; else if (r.estado === 'observaciones') d.ob++; else d.op++; });
+  const W = 560, H = 210, pl = 30, pb = 26, pt = 10, pr = 6;
+  const nice = Math.ceil(Math.max(4, ...dias.map(d => d.op + d.ob + d.fs)) / 4) * 4, bw = (W - pl - pr) / 14, y = (v) => pt + (H - pt - pb) * (1 - v / nice);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const v = nice / 4 * k; g += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${pl - 6}" y="${y(v) + 3}" text-anchor="end" class="ax">${v}</text>`; }
+  dias.forEach((d, i) => {
+    const x = pl + i * bw + bw * .2, w = bw * .6, f = new Date(d.t), tot = d.op + d.ob + d.fs; let acc = 0;
+    [['op', COL.operativo], ['ob', COL.observaciones], ['fs', COL.fuera]].forEach(([k, c]) => { if (!d[k]) return; const y1 = y(acc + d[k]), y0 = y(acc); g += `<rect x="${x}" y="${y1}" width="${w}" height="${y0 - y1}" fill="${c}" rx="2"/>`; acc += d[k]; });
+    g += `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle" class="ax ${i === 13 ? 'hoy' : ''}">${f.getDate()}</text><rect x="${pl + i * bw}" y="${pt}" width="${bw}" height="${H - pt - pb}" fill="transparent"><title>${f.toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' })}: ${tot} checklist(s) — ${d.op} operativo, ${d.ob} con obs., ${d.fs} fuera de servicio</title></rect>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Checklists por día, últimos 14 días">${g}</svg>`;
+}
+function svgDonut(c) {
+  const seg = [['Operativo', c.op, COL.operativo], ['Con observaciones', c.ob, COL.observaciones], ['Fuera de servicio', c.fs, COL.fuera], ['Sin registros', c.sin, COL.sin]];
+  const tot = seg.reduce((a, x) => a + x[1], 0), R = 52, C = 2 * Math.PI * R; let off = 0, arcs = '';
+  seg.forEach(([n, v, col]) => { if (!v) return; const len = v / tot * C; arcs += `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${col}" stroke-width="16" stroke-dasharray="${Math.max(len - 1.5, .5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"><title>${n}: ${v}</title></circle>`; off += len; });
+  return `<div class="dwrap"><svg viewBox="0 0 140 140" class="donut" role="img" aria-label="Estado actual de equipos y camionetas"><circle cx="70" cy="70" r="${R}" fill="none" stroke="#e6ecf6" stroke-width="16"/>${arcs}<text x="70" y="70" text-anchor="middle" class="dn">${tot}</text><text x="70" y="86" text-anchor="middle" class="ds">activos</text></svg>
+    <div class="lg">${seg.map(([n, v, col]) => `<span><i style="background:${col}"></i>${n}<b>${v}</b></span>`).join('')}</div></div>`;
+}
+function hbars(list, col) {
+  const max = Math.max(1, ...list.map(x => x[1]));
+  return list.length ? list.map(([n, v]) => `<div class="hb"><div class="hbt"><span>${esc(n)}</span><b>${v}</b></div><div class="hbb"><i style="width:${v / max * 100}%;background:${col}"></i></div></div>`).join('') : '<p class="muted">Sin fallas registradas en los últimos 30 días.</p>';
+}
+async function vInicio(v) {
+  v.innerHTML = '<div class="card muted">Cargando resumen…</div>';
   try {
-    const regs = (await cargarRegistros(true)).filter(r => r.modulo !== 'camioneta');
-    const us = esManager() ? ((await db.ref('users').get()).val() || {}) : {};
-    const pend = Object.values(us).filter(u => u.estado === 'pendiente' && (S.perfil.faena === 'todas' || u.faena === S.perfil.faena)).length;
-    const h = hoy0(); const delDia = regs.filter(r => r.ts >= h);
-    const fuera = delDia.filter(r => r.estado === 'fuera').length;
-    const obs = delDia.filter(r => r.estado === 'observaciones').length;
-    const activos = Object.entries(S.activos).filter(([, a]) => a.activo !== false);
-    const sinCheck = activos.filter(([id]) => !delDia.some(r => r.activoId === id));
-    const ultimoPorActivo = {}; regs.forEach(r => { if (!ultimoPorActivo[r.activoId]) ultimoPorActivo[r.activoId] = r; });
-    const fueraAhora = activos.filter(([id]) => ultimoPorActivo[id] && ultimoPorActivo[id].estado === 'fuera');
-    v.innerHTML = `<div class="grid">
-      <div class="kpi"><b>${delDia.length}</b><span>Checklists hoy</span></div>
-      <div class="kpi ${fuera ? 'bad' : ''}"><b>${fuera}</b><span>Fuera de servicio hoy</span></div>
-      <div class="kpi"><b>${obs}</b><span>Con observaciones hoy</span></div>
-      ${esManager() ? `<div class="kpi ${pend ? 'bad' : ''}"><b>${pend}</b><span>Usuarios por validar</span></div>` : ''}</div>
-      <div class="card" style="margin-top:12px"><h3>Equipos fuera de servicio (último registro)</h3>${fueraAhora.length ? fueraAhora.map(([id, a]) => `<div>🔴 <b>${esc(a.nombre)}</b> <span class="muted">${esc(a.codigo || '')} – ${fmt(ultimoPorActivo[id].ts)} por ${esc(ultimoPorActivo[id].nombre)}</span></div>`).join('') : '<span class="muted">Ninguno.</span>'}</div>
-      <div class="card"><h3>Equipos sin checklist hoy (${sinCheck.length})</h3>${sinCheck.length ? sinCheck.map(([, a]) => `<div>⚪ ${esc(a.nombre)} <span class="muted">${esc(a.codigo || '')}</span></div>`).join('') : '<span class="muted">Todos los equipos activos tienen checklist hoy.</span>'}${!activos.length ? '<span class="muted">Aún no hay activos: agrégalos en la pestaña Activos.</span>' : ''}</div>`;
+    S.regsInicio = await cargarRegistros(true);
+    S.usersInicio = esManager() ? ((await db.ref('users').get()).val() || {}) : null;
+    pintaInicio(v);
   } catch (e) { v.innerHTML = `<div class="msg err">${esc(errTxt(e))}</div>`; }
+}
+function pintaInicio(v) {
+  v = v || $('#view'); if (S.modulo !== 'inicio') return;
+  const regs = S.regsInicio || [], todo = verTodo(), ahora = Date.now(), h = hoy0();
+  const delDia = regs.filter(r => r.ts >= h), r30 = regs.filter(r => r.ts >= ahora - 30 * DIA), r7 = regs.filter(r => r.ts >= ahora - 7 * DIA);
+  const fecha = new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const puedeCrear = !esIntermedio();
+  const cab = `<div class="dh"><div><h2>Resumen de operación</h2><p class="muted">${esc(FAENAS[S.faena] || '')} · ${fecha}</p></div><button class="btn ghost sm" id="dRef">↻ Actualizar</button></div>`;
+  const acc = puedeCrear ? `<div class="acc"><button class="btn" data-go="equipos:nuevo">🛠 Nuevo checklist de equipo</button><button class="btn" data-go="camionetas:nuevo">🛻 Nuevo checklist de camioneta</button></div>` : '';
+  const tabla = (lst) => `<div class="tablewrap"><table><thead><tr><th>Fecha</th>${todo ? '<th>Trabajador</th>' : ''}<th>Activo</th><th>Estado</th></tr></thead><tbody>${lst.map((r, i) => `<tr class="click" data-i="${i}"><td>${fmt(r.ts)}</td>${todo ? `<td>${esc(r.nombre)}</td>` : ''}<td>${r.modulo === 'camioneta' ? '🛻' : '🛠'} ${esc(r.activoNombre)}<div class="muted">${esc(r.activoCodigo || '')}</div></td><td>${pill(r.estado)}${r.fallas ? `<div class="muted">${r.fallas} falla(s)</div>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Aún no hay registros.</td></tr>'}</tbody></table></div>`;
+  let html = cab;
+  const reciente = regs.slice(0, 8);
+  if (!todo) {
+    const fallas30 = r30.reduce((a, r) => a + (r.fallas || 0), 0);
+    html += acc + `<div class="dg"><div class="kpi"><b>${delDia.length}</b><span>Mis checklists hoy</span></div><div class="kpi"><b>${r30.length}</b><span>Mis checklists (30 días)</span></div><div class="kpi ${fallas30 ? 'bad' : ''}"><b>${fallas30}</b><span>Fallas reportadas (30 días)</span></div></div>
+      <div class="card"><h3>Mis checklists por día <span class="muted">(últimos 14 días)</span></h3>${svgBarras(regs)}</div>
+      <div class="card"><h3>Mi actividad reciente</h3>${tabla(reciente)}</div>`;
+  } else {
+    const eq = Object.entries(S.activos).filter(([, a]) => a.activo !== false).map(([id, a]) => ({ id, a, mod: 'equipos' }));
+    const ve = Object.entries(S.vehiculos).filter(([, a]) => a.activo !== false).map(([id, a]) => ({ id, a, mod: 'camionetas' }));
+    const flota = eq.concat(ve), ultimo = {};
+    regs.forEach(r => { if (!ultimo[r.activoId]) ultimo[r.activoId] = r; });
+    const est = (x) => (ultimo[x.id] && ultimo[x.id].estado) || 'sin';
+    const cnt = { op: 0, ob: 0, fs: 0, sin: 0 }; flota.forEach(x => { const e = est(x); cnt[e === 'operativo' ? 'op' : e === 'observaciones' ? 'ob' : e === 'fuera' ? 'fs' : 'sin']++; });
+    const idsHoy = new Set(delDia.map(r => r.activoId));
+    const sinEq = eq.filter(x => !idsHoy.has(x.id)), sinVe = ve.filter(x => !idsHoy.has(x.id));
+    const cumpl = flota.length ? Math.round(flota.filter(x => idsHoy.has(x.id)).length / flota.length * 100) : 0;
+    const fuera = flota.filter(x => est(x) === 'fuera');
+    const crit = regs.filter(r => r.ts >= ahora - 2 * DIA && (r.items || []).some(i => i.r === 'falla' && i.crit));
+    const porActivo = {}; r30.filter(r => r.fallas).forEach(r => { const k = r.activoNombre + (r.activoCodigo ? ' · ' + r.activoCodigo : ''); porActivo[k] = (porActivo[k] || 0) + 1; });
+    const recurr = Object.entries(porActivo).filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]);
+    const pend = S.usersInicio ? Object.values(S.usersInicio).filter(u => u.estado === 'pendiente' && (S.perfil.faena === 'todas' || u.faena === S.perfil.faena)).length : 0;
+    const al = [];
+    if (fuera.length) al.push(['r', '🔴', `<b>${fuera.length} activo(s) fuera de servicio</b><small>${lista(fuera.map(x => x.a.nombre + (x.a.codigo ? ' · ' + x.a.codigo : '')), 4)}</small>`, 'equipos:registros']);
+    if (crit.length) al.push(['r', '⛔', `<b>${crit.length} checklist(s) con falla crítica en las últimas 48 h</b><small>${lista([...new Set(crit.map(r => r.activoNombre))], 4)}</small>`, 'equipos:registros']);
+    if (recurr.length) al.push(['a', '🔁', `<b>Falla recurrente en ${recurr.length} activo(s)</b><small>${lista(recurr.map(([k, n]) => k + ' (' + n + ' registros con fallas / 30 días)'), 3)}</small>`, 'equipos:registros']);
+    if (sinEq.length) al.push(['i', '⏱', `<b>${sinEq.length} equipo(s) sin checklist hoy</b><small>${lista(sinEq.map(x => x.a.nombre), 4)}</small>`, 'equipos:registros']);
+    if (sinVe.length) al.push(['i', '⏱', `<b>${sinVe.length} camioneta(s) sin checklist hoy</b><small>${lista(sinVe.map(x => x.a.nombre), 4)}</small>`, 'camionetas:registros']);
+    if (pend) al.push(['i', '👤', `<b>${pend} solicitud(es) de acceso por validar</b>`, 'usuarios:usuarios']);
+    const alertas = al.length ? al.map(([n, ic, t, go]) => `<button class="al ${n}" data-go="${go}"><span class="ai">${ic}</span><span>${t}</span><span class="go">Ver ›</span></button>`).join('') : '<div class="msg ok">✔ Sin alertas: no hay activos fuera de servicio ni fallas críticas recientes.</div>';
+    const cuenta = (lst) => { const m = {}; lst.forEach(r => (r.items || []).forEach(i => { if (i.r === 'falla') m[i.t] = (m[i.t] || 0) + 1; })); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6); };
+    const camCards = ve.length ? `<div class="card"><h3>Estado de camionetas</h3><div class="vg">${ve.map(x => { const u = ultimo[x.id], e = est(x), c = COL[e] || COL.sin; return `<div class="vcard" style="--c:${c}"><b>${esc(x.a.nombre)}</b><span class="muted">${esc(x.a.codigo || '')}</span><div style="margin:6px 0">${u ? pill(e) : '<span class="muted">Sin registros</span>'}</div><div class="muted">${u ? 'Última revisión ' + hace(u.ts) + (u.km ? ' · ' + esc(Number(String(u.km).replace(',', '.')).toLocaleString('es-CL')) + ' km' : '') : 'Aún sin checklist'}</div></div>`; }).join('')}</div></div>` : '';
+    html += acc + `<div class="card"><h3>Requiere atención</h3>${alertas}</div>
+      <div class="dg"><div class="kpi"><b>${delDia.length}</b><span>Checklists hoy</span></div>
+      <div class="kpi"><b>${cumpl}%</b><span>Cumplimiento hoy (${flota.filter(x => idsHoy.has(x.id)).length} de ${flota.length} activos)</span></div>
+      <div class="kpi ${cnt.fs ? 'bad' : ''}"><b>${cnt.fs}</b><span>Fuera de servicio ahora</span></div>
+      <div class="kpi"><b>${cnt.ob}</b><span>Con observaciones ahora</span></div>
+      <div class="kpi ${r7.reduce((a, r) => a + (r.fallas || 0), 0) ? 'bad' : ''}"><b>${r7.reduce((a, r) => a + (r.fallas || 0), 0)}</b><span>Fallas detectadas (7 días)</span></div></div>
+      <div class="dc"><div class="card"><h3>Checklists por día <span class="muted">(últimos 14 días)</span></h3>${svgBarras(regs)}<div class="lg row2"><span><i style="background:${COL.operativo}"></i>Operativo</span><span><i style="background:${COL.observaciones}"></i>Con observaciones</span><span><i style="background:${COL.fuera}"></i>Fuera de servicio</span></div></div>
+      <div class="card"><h3>Estado actual de los activos</h3>${svgDonut(cnt)}</div></div>
+      <div class="dc2"><div class="card"><h3>Fallas más frecuentes <span class="muted">(30 días)</span></h3>${hbars(cuenta(r30), COL.fuera)}</div>
+      <div class="card"><h3>Activos con más revisiones con falla <span class="muted">(30 días)</span></h3>${hbars(Object.entries(porActivo).sort((a, b) => b[1] - a[1]).slice(0, 6), COL.observaciones)}</div></div>
+      ${camCards}<div class="card"><h3>Actividad reciente</h3>${tabla(reciente)}</div>`;
+  }
+  v.innerHTML = html;
+  v.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const [m, t] = b.dataset.go.split(':'); if (S.modulo !== m) { S.modulo = m; S.registros = null; } irTab(t); });
+  v.querySelectorAll('tr.click').forEach(tr => tr.onclick = () => detalle(reciente[+tr.dataset.i]));
+  const rf = $('#dRef'); if (rf) rf.onclick = () => vInicio(v);
 }
 
 /* ---------- Nuevo checklist ---------- */
