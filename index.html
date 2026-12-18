@@ -77,7 +77,7 @@ main{padding:14px 12px 90px}#view{max-width:980px;margin:0 auto}
 #btnMenu{display:none}
 @media(min-width:900px){main{margin-left:250px}.stickybar{left:250px}}
 @media(max-width:899px){#btnMenu{display:inline-block}#menu{transform:translateX(-105%);box-shadow:8px 0 24px rgba(0,0,0,.25)}#menu.open{transform:none}}
-.lados{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+.lados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media(max-width:640px){.lados{grid-template-columns:1fr}}.ref{float:right;width:170px;max-width:38%;margin:0 0 8px 12px;border-radius:10px}
 .lado{border:2px solid var(--bd);border-radius:14px;padding:10px;background:#fff}.lado.listo{border-color:var(--ok)}
 .lado h4{margin:0 0 6px;color:var(--azul)}.skrow{display:grid;grid-template-columns:.8fr 1.2fr;gap:8px;align-items:center}
 .sk{width:100%;height:auto;display:block}.foto{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid var(--bd);cursor:zoom-in}
@@ -97,8 +97,8 @@ main{padding:14px 12px 90px}#view{max-width:980px;margin:0 auto}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="fondo.js?v=8"></script>
-<script src="firebase-config.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="fondo.js?v=9"></script>
+<script src="firebase-config.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
