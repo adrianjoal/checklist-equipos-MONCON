@@ -11,6 +11,7 @@ const hoy0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getT
 const TIPOS = { vibraciones: 'Vibraciones mecánicas', termografia: 'Termografía', end: 'Ensayos no destructivos', lubricantes: 'Lubricantes', informatica: 'Computador / pantalla / TV', comunicacion: 'Radios y baterías', camioneta: 'Camioneta', mobiliario: 'Mobiliario y sala', otro: 'Otro' };
 const FAENAS = { colorados: 'Mina Los Colorados', pellets: 'Planta de Pellets' };
 const ROLES = { invitado: 'Invitado', intermedio: 'Intermedio', manager: 'Manager' };
+const ICONO_ESTADO = { operativo: '🟢', observaciones: '🟡', fuera: '🔴' };
 const ESTADOS = { operativo: ['Operativo', 'p-op'], observaciones: ['Operativo con observaciones', 'p-obs'], fuera: ['Fuera de servicio', 'p-fs'] };
 
 // fase: 'ambas' | 'antes' | 'despues'   crit: ítem crítico para la seguridad
@@ -290,7 +291,7 @@ function vNuevo(v) {
   </div>
   ${a ? `<div class="card"><h3>Inspección · ${esc(TIPOS[a.tipo] || '')}</h3>${CL.items.map((it, i) => `<div class="item ${it.crit ? 'crit' : ''}" data-i="${i}"><div class="t">${esc(it.t)}${it.crit ? ' <span class="pill p-fs">crítico</span>' : ''}</div>
       <div class="seg"><button class="ok ${it.r === 'ok' ? 'on' : ''}" data-r="ok">✔ OK</button><button class="falla ${it.r === 'falla' ? 'on' : ''}" data-r="falla">✖ Falla</button><button class="na ${it.r === 'na' ? 'on' : ''}" data-r="na">N/A</button></div>
-      ${it.r === 'falla' ? `<input type="text" class="cm" placeholder="Describe la falla (obligatorio)" value="${esc(it.c)}">` : ''}</div>`).join('')}</div>
+      ${it.r === 'falla' ? `<input type="text" class="cm" placeholder="Describe la falla (opcional)" value="${esc(it.c)}">` : ''}</div>`).join('')}</div>
     <div class="card"><h3>Fotos del equipo <span class="muted">(mín. 1, máx. ${OPT.maxFotos || 6})</span></h3>
       <input type="file" id="cFoto" accept="image/*" capture="environment" class="hide"><input type="file" id="cFotoG" accept="image/*" multiple class="hide">
       <div class="row"><button class="btn ghost" id="bCam">📷 Tomar foto</button><button class="btn ghost" id="bGal">🖼 Desde galería</button></div>
@@ -370,10 +371,8 @@ async function enviar() {
   if (!a) err.push('Selecciona un equipo.');
   const lugar = ($('#cLugar').value || '').trim(); if (!lugar) err.push('Indica la faena / lugar.');
   if (CL.items.some(i => !i.r)) err.push('Responde todos los ítems del checklist.');
-  if (CL.items.some(i => i.r === 'falla' && !i.c.trim())) err.push('Describe cada falla marcada.');
   if (!CL.fotos.length) err.push('Agrega al menos una foto.');
   if (!CL.estado) err.push('Selecciona el estado general.');
-  if (CL.items.some(i => i.r === 'falla' && i.crit) && CL.estado !== 'fuera') err.push('Hay una falla en un ítem crítico: el equipo debe quedar Fuera de servicio.');
   if (!CL.firmado) err.push('Falta la firma del trabajador.');
   if (err.length) return alert('Falta completar:\n\n• ' + err.join('\n• '));
   const btn = $('#bEnviar'); btn.disabled = true; btn.textContent = 'Guardando…';
@@ -383,7 +382,7 @@ async function enviar() {
     const up = {}; up[fp('registros/' + S.perfil.uid + '/' + id)] = reg; up[fp('fotos/' + S.perfil.uid + '/' + id)] = CL.fotos;
     await db.ref().update(up);
     Object.assign(CL, { activoId: '', items: [], fotos: [], firmado: false, estado: '', obs: '' }); S.registros = null;
-    notifica('Nuevo checklist de equipo – ' + reg.activoNombre + ' – ' + (ESTADOS[reg.estado] || [reg.estado])[0], resumenReg('Check List de Uso de Equipos', reg));
+    notifica((ICONO_ESTADO[reg.estado] || '⚪') + ' ' + (ESTADOS[reg.estado] || [reg.estado])[0] + ' – Checklist de equipo – ' + reg.activoNombre, resumenReg('Check List de Uso de Equipos', reg));
     toast('✔ Checklist guardado'); irTab(esManager() ? 'registros' : 'registros');
   } catch (e) { btn.disabled = false; btn.textContent = 'Guardar checklist'; alert('No se pudo guardar: ' + errTxt(e)); }
 }
@@ -674,7 +673,7 @@ function vNuevoCam(v) {
     <div class="row"><div><label class="f">Kilometraje (km)</label><input type="text" id="vKm" inputmode="numeric" value="${esc(CV.km)}"></div><div><label class="f">Combustible</label><select id="vComb"><option value="">—</option>${COMBUSTIBLE.map(c => `<option ${CV.comb === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div></div>
   ${a ? `<div class="card"><h3>Inspección · ${esc(a.codigo)}</h3>${CV.items.map((it, i) => { const h = it.g !== grupo ? `<div class="muted" style="margin:10px 0 6px;font-weight:700;text-transform:uppercase">${esc(it.g)}</div>` : ''; grupo = it.g; return h + `<div class="item ${it.crit ? 'crit' : ''}" data-i="${i}"><div class="t">${esc(it.t)}${it.crit ? ' <span class="pill p-fs">crítico</span>' : ''}</div>
       <div class="seg"><button class="ok ${it.r === 'ok' ? 'on' : ''}" data-r="ok">✔ OK</button><button class="falla ${it.r === 'falla' ? 'on' : ''}" data-r="falla">✖ Falla</button><button class="na ${it.r === 'na' ? 'on' : ''}" data-r="na">N/A</button></div>
-      ${it.r === 'falla' ? `<input type="text" class="cm" placeholder="Describe la falla (obligatorio)" value="${esc(it.c)}">` : ''}</div>`; }).join('')}</div>
+      ${it.r === 'falla' ? `<input type="text" class="cm" placeholder="Describe la falla (opcional)" value="${esc(it.c)}">` : ''}</div>`; }).join('')}</div>
     <div class="card"><h3>Fotografías de los 4 lados <span class="muted">(obligatorias)</span></h3>
       <img src="camioneta-ref.png" class="ref" alt="Camioneta de referencia JMC Vigus"><p class="muted">Sigue el bosquejo de cada lado: la figura de la izquierda muestra <b>dónde pararse</b> y la de la derecha <b>cómo debe verse</b> la foto. Cada foto queda con fecha, hora y patente.</p>
       <input type="file" id="vFile" accept="image/*" capture="environment" class="hide">
@@ -716,10 +715,8 @@ async function enviarCam() {
   if (!/^\d+([.,]\d+)?$/.test((CV.km || '').trim())) err.push('Ingresa el kilometraje (solo números).');
   if (!CV.comb) err.push('Indica el nivel de combustible.');
   if (CV.items.some(i => !i.r)) err.push('Responde todos los ítems del checklist.');
-  if (CV.items.some(i => i.r === 'falla' && !i.c.trim())) err.push('Describe cada falla marcada.');
   const faltan = LADOS.filter(l => !CV.fotos[l.k]).map(l => l.t); if (faltan.length) err.push('Faltan fotos: ' + faltan.join(', ') + '.');
   if (!CV.estado) err.push('Selecciona el estado general.');
-  if (CV.items.some(i => i.r === 'falla' && i.crit) && CV.estado !== 'fuera') err.push('Hay una falla en un ítem crítico: la camioneta debe quedar Fuera de servicio.');
   if (!CL.firmado) err.push('Falta la firma del trabajador.');
   if (err.length) return alert('Falta completar:\n\n• ' + err.join('\n• '));
   const btn = $('#vEnviar'); btn.disabled = true; btn.textContent = 'Guardando…';
@@ -730,7 +727,7 @@ async function enviarCam() {
     const up = {}; up[fp('registros/' + S.perfil.uid + '/' + id)] = reg; up[fp('fotos/' + S.perfil.uid + '/' + id)] = fotos;
     await db.ref().update(up);
     Object.assign(CV, { vehId: '', items: [], fotos: {}, extras: [], km: '', comb: '', estado: '', obs: '' }); S.registros = null;
-    notifica('Nuevo checklist de camioneta – ' + reg.activoNombre + ' – ' + (ESTADOS[reg.estado] || [reg.estado])[0], resumenReg('Check List de Camionetas', reg, { Kilometraje: reg.km, Combustible: reg.comb }));
+    notifica((ICONO_ESTADO[reg.estado] || '⚪') + ' ' + (ESTADOS[reg.estado] || [reg.estado])[0] + ' – Checklist de camioneta – ' + reg.activoNombre, resumenReg('Check List de Camionetas', reg, { Kilometraje: reg.km, Combustible: reg.comb }));
     toast('✔ Checklist de camioneta guardado'); irTab('registros');
   } catch (e) { btn.disabled = false; btn.textContent = 'Guardar checklist'; alert('No se pudo guardar: ' + errTxt(e)); }
 }
