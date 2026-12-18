@@ -181,7 +181,7 @@ function iniciarApp() {
   attachActivos(); S.listeners.push(() => S.offActivos && S.offActivos());
   const mn = $('#menu'); $('#btnMenu').onclick = () => mn.classList.toggle('open');
   pintaMenu();
-  mn.onclick = (e) => { const b = e.target.closest('button[data-m]'); if (!b) return; if (S.modulo !== b.dataset.m) { S.modulo = b.dataset.m; S.registros = null; } irTab(b.dataset.t); mn.classList.remove('open'); };
+  mn.onclick = (e) => { const h = e.target.closest('button.mh'); if (h) { S.menuAbierto = S.menuAbierto === h.dataset.g ? '' : h.dataset.g; sincMenu(); return; } const b = e.target.closest('button[data-m]'); if (!b) return; if (S.modulo !== b.dataset.m) { S.modulo = b.dataset.m; S.registros = null; } irTab(b.dataset.t); mn.classList.remove('open'); };
   S.modulo = 'equipos'; irTab(tabsDe('equipos')[0][0]);
 }
 function tabsDe(m) {
@@ -191,11 +191,13 @@ function tabsDe(m) {
     : [['nuevo', 'Nuevo checklist'], ['registros', 'Mis registros']];
 }
 function pintaMenu() {
-  const grupo = (m, icono, titulo) => `<div class="mg"><div class="mh">${icono} ${titulo}</div>${tabsDe(m).map(t => `<button class="sub" data-m="${m}" data-t="${t[0]}">${t[1]}</button>`).join('')}</div>`;
+  const grupo = (m, icono, titulo) => `<div class="mg" data-g="${m}"><button class="mh" data-g="${m}"><span>${icono} ${titulo}</span><span class="chev">▸</span></button><div class="subs">${tabsDe(m).map(t => `<button class="sub" data-m="${m}" data-t="${t[0]}">${t[1]}</button>`).join('')}</div></div>`;
   $('#menu').innerHTML = '<h4>Menú</h4>' + grupo('equipos', '🛠', 'Check List de Uso de Equipos') + grupo('camionetas', '🛻', 'Check List de Camionetas')
     + (esManager() ? '<div class="mg"><button class="top" data-m="usuarios" data-t="usuarios">👥 Usuarios</button></div>' : '');
 }
+function sincMenu() { document.querySelectorAll('#menu .mg[data-g]').forEach(g => g.classList.toggle('abierto', g.dataset.g === S.menuAbierto)); }
 function irTab(t) {
+  if (S.modulo !== 'usuarios') S.menuAbierto = S.modulo; sincMenu();
   S.tab = t; document.querySelectorAll('#menu button[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === S.modulo && b.dataset.t === t));
   window.scrollTo(0, 0); render();
 }
