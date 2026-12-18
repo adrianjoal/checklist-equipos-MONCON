@@ -496,45 +496,87 @@ const ITEMS_CAM = [
 const COMBUSTIBLE = ['Reserva', '1/4', '1/2', '3/4', 'Lleno'];
 const CV = { fase: 'antes', vehId: '', items: [], fotos: {}, extras: [], km: '', comb: '', estado: '', obs: '' };
 
-/* Bosquejos (SVG) */
+/* Bosquejos (SVG) – camioneta blanca con logo CPF translúcido en las puertas */
+const SVG_DEFS = (p) => `<defs>
+  <linearGradient id="${p}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#eef1f6"/><stop offset="1" stop-color="#cfd6e2"/></linearGradient>
+  <linearGradient id="${p}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8aa6c8"/><stop offset="1" stop-color="#2f4a6e"/></linearGradient>
+  <radialGradient id="${p}w" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e6ebf2"/><stop offset=".55" stop-color="#9aa5b6"/><stop offset="1" stop-color="#5d6676"/></radialGradient>
+  <linearGradient id="${p}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1a33" stop-opacity=".28"/><stop offset="1" stop-color="#0b1a33" stop-opacity="0"/></linearGradient></defs>`;
+const LOGO = (x, y, w) => `<g transform="translate(${x} ${y}) scale(${(w / 100).toFixed(3)})" opacity=".55"><g fill="none" stroke="#e11d2e" stroke-width="2.4" stroke-linecap="round"><path d="M70 6 A30 30 0 0 1 70 52"/><path d="M76 -2 A40 40 0 0 1 76 60"/><path d="M82 -10 A50 50 0 0 1 82 68" opacity=".8"/></g><text x="2" y="46" font-family="Arial Black,Arial,sans-serif" font-size="48" font-weight="900" font-style="italic" fill="#0b1f6b" textLength="92" lengthAdjust="spacingAndGlyphs">CPF</text><text x="3" y="60" font-family="Arial,sans-serif" font-size="8.6" font-weight="700" fill="#0b1f6b" textLength="90" lengthAdjust="spacing">INGENIERIA LTDA</text></g>`;
+
 function svgDonde(k) {
-  const cam = { frontal: [60, 14, 90], trasera: [60, 176, -90], izq: [10, 95, 0], der: [110, 95, 180] }[k];
-  const cone = { frontal: '60,22 28,52 92,52', trasera: '60,168 28,138 92,138', izq: '18,95 40,52 40,138', der: '102,95 80,52 80,138' }[k];
-  const lin = { frontal: [40, 42, 80, 42], trasera: [40, 138, 80, 138], izq: [40, 42, 40, 138], der: [80, 42, 80, 138] }[k];
-  const dist = { frontal: [72, 33, '3–4 m'], trasera: [72, 160, '3–4 m'], izq: [1, 120, '3–4 m'], der: [88, 120, '3–4 m'] }[k];
-  return `<svg viewBox="0 0 120 190" class="sk" role="img" aria-label="Dónde pararse">
-    <polygon points="${cone}" fill="rgba(200,16,46,.13)" stroke="#C8102E" stroke-width=".8" stroke-dasharray="3 2"/>
-    <rect x="40" y="42" width="40" height="96" rx="9" fill="#e8edf6" stroke="#0B2A5B" stroke-width="1.6"/>
-    <rect x="45" y="50" width="30" height="12" rx="3" fill="#cfd9ea"/><rect x="45" y="62" width="30" height="24" rx="4" fill="#9fb4d6"/>
-    <rect x="46" y="92" width="28" height="40" rx="3" fill="none" stroke="#0B2A5B" stroke-width="1"/>
-    <rect x="34" y="54" width="6" height="16" rx="2" fill="#333"/><rect x="80" y="54" width="6" height="16" rx="2" fill="#333"/><rect x="34" y="106" width="6" height="16" rx="2" fill="#333"/><rect x="80" y="106" width="6" height="16" rx="2" fill="#333"/>
-    <text x="60" y="76" font-size="7" text-anchor="middle" fill="#0B2A5B" font-weight="700">FRENTE</text>
-    <line x1="${lin[0]}" y1="${lin[1]}" x2="${lin[2]}" y2="${lin[3]}" stroke="#C8102E" stroke-width="3.2" stroke-linecap="round"/>
-    <g transform="translate(${cam[0]} ${cam[1]}) rotate(${cam[2]})"><rect x="-8" y="-6" width="16" height="12" rx="3" fill="#C8102E"/><circle cx="3" cy="0" r="3.6" fill="#fff"/><rect x="-5" y="-8" width="6" height="3" fill="#C8102E"/></g>
-    <text x="${dist[0]}" y="${dist[1]}" font-size="7" fill="#C8102E" font-weight="700">${dist[2]}</text></svg>`;
+  const p = 'd' + k;
+  const cam = { frontal: [60, 15, 90], trasera: [60, 177, -90], izq: [10, 92, 0], der: [110, 92, 180] }[k];
+  const cone = { frontal: '60,24 26,50 94,50', trasera: '60,168 26,142 94,142', izq: '19,92 36,44 36,140', der: '101,92 84,44 84,140' }[k];
+  const lin = { frontal: [43, 43, 77, 43], trasera: [43, 139, 77, 139], izq: [38, 50, 38, 134], der: [82, 50, 82, 134] }[k];
+  const dist = { frontal: [75, 30], trasera: [77, 160], izq: [1, 118], der: [90, 118] }[k];
+  return `<svg viewBox="0 0 120 190" class="sk" role="img" aria-label="Dónde pararse">${SVG_DEFS(p)}
+    <polygon points="${cone}" fill="rgba(200,16,46,.12)" stroke="#C8102E" stroke-width=".8" stroke-dasharray="3 2"/>
+    <ellipse cx="60" cy="94" rx="27" ry="52" fill="#0b1a33" opacity=".13"/>
+    <rect x="34.5" y="54" width="5.5" height="16" rx="2.2" fill="#262b33"/><rect x="80" y="54" width="5.5" height="16" rx="2.2" fill="#262b33"/>
+    <rect x="34.5" y="108" width="5.5" height="16" rx="2.2" fill="#262b33"/><rect x="80" y="108" width="5.5" height="16" rx="2.2" fill="#262b33"/>
+    <ellipse cx="37" cy="74" rx="3.5" ry="2.2" fill="#f4f6fa" stroke="#8b96a8" stroke-width=".6"/><ellipse cx="83" cy="74" rx="3.5" ry="2.2" fill="#f4f6fa" stroke="#8b96a8" stroke-width=".6"/>
+    <path d="M44 46 Q60 39 76 46 L79.5 63 L80.5 72 L80.5 132 Q80.5 139 73 139 L47 139 Q39.5 139 39.5 132 L39.5 72 L40.5 63 Z" fill="url(#${p}b)" stroke="#8b96a8" stroke-width="1"/>
+    <path d="M46 63 L74 63 L72 77 L48 77 Z" fill="url(#${p}g)"/><path d="M48.5 66 L60 66 L58 75 L48 75Z" fill="#fff" opacity=".18"/>
+    <rect x="48" y="77" width="24" height="20" rx="3" fill="#fff" stroke="#d3d9e3" stroke-width=".7"/><path d="M49 97 L71 97 L69.5 103 L50.5 103 Z" fill="url(#${p}g)"/>
+    <rect x="43.5" y="105" width="33" height="31" rx="2.5" fill="#c9d0db" stroke="#9aa5b6" stroke-width=".7"/>
+    <g stroke="#aeb7c4" stroke-width=".8"><line x1="46" y1="110" x2="74" y2="110"/><line x1="46" y1="116" x2="74" y2="116"/><line x1="46" y1="122" x2="74" y2="122"/><line x1="46" y1="128" x2="74" y2="128"/></g>
+    <rect x="43" y="47" width="7" height="3.2" rx="1.4" fill="#f6df7a" stroke="#b8a437" stroke-width=".4"/><rect x="70" y="47" width="7" height="3.2" rx="1.4" fill="#f6df7a" stroke="#b8a437" stroke-width=".4"/>
+    <rect x="42.5" y="135" width="7" height="3" rx="1.2" fill="#c8102e"/><rect x="70.5" y="135" width="7" height="3" rx="1.2" fill="#c8102e"/>
+    <text x="60" y="58" font-size="5.6" text-anchor="middle" fill="#0B2A5B" font-weight="800">FRENTE</text>
+    <line x1="${lin[0]}" y1="${lin[1]}" x2="${lin[2]}" y2="${lin[3]}" stroke="#C8102E" stroke-width="3" stroke-linecap="round"/>
+    <g transform="translate(${cam[0]} ${cam[1]}) rotate(${cam[2]})"><rect x="-8" y="-6" width="16" height="12" rx="3" fill="#C8102E"/><circle cx="3" cy="0" r="3.6" fill="#fff"/><circle cx="3" cy="0" r="1.6" fill="#0B2A5B"/><rect x="-5" y="-8" width="6" height="3" fill="#C8102E"/></g>
+    <text x="${dist[0]}" y="${dist[1]}" font-size="7" fill="#C8102E" font-weight="700">3–4 m</text></svg>`;
 }
+
 function svgComo(k) {
-  const rueda = (cx, cy) => `<circle cx="${cx}" cy="${cy}" r="10" fill="#2b2b2b"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="#bcc5d3"/>`;
-  let body;
-  if (k === 'izq' || k === 'der') {
-    body = `<g ${k === 'izq' ? 'transform="translate(160 0) scale(-1 1)"' : ''}>
-      <rect x="22" y="50" width="116" height="22" rx="4" fill="#e8edf6" stroke="#0B2A5B" stroke-width="1.6"/>
-      <rect x="22" y="42" width="38" height="9" fill="#e8edf6" stroke="#0B2A5B" stroke-width="1.6"/>
-      <polygon points="64,50 72,30 104,30 114,50" fill="#e8edf6" stroke="#0B2A5B" stroke-width="1.6"/>
-      <polygon points="75,34 87,34 87,49 68,49" fill="#9fb4d6"/><polygon points="90,34 102,34 108,49 90,49" fill="#9fb4d6"/>
-      <rect x="132" y="54" width="6" height="6" fill="#f2c200"/><rect x="22" y="54" width="4" height="6" fill="#c8102e"/>${rueda(46, 74)}${rueda(112, 74)}</g>`;
+  const p = 'c' + k;
+  const rueda = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="#2a2f38"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#1b1e24"/><circle cx="${cx}" cy="${cy}" r="${r * 0.62}" fill="url(#${p}w)"/><circle cx="${cx}" cy="${cy}" r="${r * 0.2}" fill="#4a5262"/>${[0, 72, 144, 216, 288].map(a => `<circle cx="${(cx + Math.cos(a * Math.PI / 180) * r * 0.4).toFixed(1)}" cy="${(cy + Math.sin(a * Math.PI / 180) * r * 0.4).toFixed(1)}" r="1.4" fill="#4a5262"/>`).join('')}`;
+  let body = '', logos = '';
+  const lado = (k === 'izq' || k === 'der');
+  if (lado) {
+    const mir = k === 'izq';
+    const lx = (x, w) => mir ? 320 - x - w : x;      // los logos no se espejan, para que se lean bien
+    body = `<g ${mir ? 'transform="translate(320 0) scale(-1 1)"' : ''}>
+      <ellipse cx="164" cy="132" rx="146" ry="7" fill="#0b1a33" opacity=".16"/>
+      <path d="M28 104 L28 82 Q28 71 36 71 L120 71 L124 46 Q128 28 148 27 L192 27 Q203 27 211 39 L232 63 L284 69 Q299 73 300 86 L300 101 Q300 107 293 107 Z" fill="url(#${p}b)" stroke="#8b96a8" stroke-width="1.4"/>
+      <path d="M30 80 L120 80 L120 71 L36 71 Q30 71 30 78Z" fill="#cfd6e2"/>
+      <path d="M126 74 L226 74" stroke="#c4ccd9" stroke-width="1"/><path d="M30 91 L122 91" stroke="#c4ccd9" stroke-width="1"/>
+      <path d="M130 44 Q133 31 148 30 L158 30 L158 60 L128 60Z" fill="url(#${p}g)" stroke="#8b96a8" stroke-width=".8"/>
+      <path d="M163 30 L192 30 Q200 30 206 38 L214 60 L163 60Z" fill="url(#${p}g)" stroke="#8b96a8" stroke-width=".8"/>
+      <path d="M166 33 L190 33 L170 58 L166 58Z" fill="#fff" opacity=".2"/>
+      <g stroke="#9aa5b6" stroke-width="1" fill="none"><path d="M126 60 L126 100"/><path d="M160.5 30 L160.5 101"/><path d="M212 60 L214 101"/></g>
+      <rect x="146" y="68" width="9" height="2.6" rx="1.3" fill="#9aa5b6"/><rect x="196" y="68" width="9" height="2.6" rx="1.3" fill="#9aa5b6"/>
+      <path d="M205 52 L216 50 L217 58 L207 59Z" fill="#eef1f6" stroke="#8b96a8" stroke-width=".8"/>
+      <path d="M270 70 L292 76 L292 82 L268 79Z" fill="#fff8d6" stroke="#b8a437" stroke-width=".6"/><rect x="28" y="75" width="4" height="10" rx="1.5" fill="#c8102e"/>
+      <rect x="286" y="97" width="14" height="9" rx="2" fill="#7c8696"/><rect x="26" y="100" width="12" height="6" rx="1.5" fill="#7c8696"/><rect x="128" y="102" width="82" height="4" rx="1.5" fill="#3a404b"/>
+      <path d="M49 104 A29 29 0 0 1 107 104Z" fill="#20242b"/><path d="M203 104 A29 29 0 0 1 261 104Z" fill="#20242b"/>
+      ${rueda(78, 106, 17)}${rueda(232, 106, 17)}
+      <path d="M28 71 L300 107" stroke="none"/></g>`;
+    logos = LOGO(lx(130, 28), 70, 28) + LOGO(lx(166, 38), 70, 38);
+    body = `<g transform="translate(0 26)">${body}${logos}</g>`;
   } else {
-    const trasera = k === 'trasera';
-    body = `<rect x="50" y="${trasera ? 34 : 40}" width="60" height="${trasera ? 40 : 34}" rx="6" fill="#e8edf6" stroke="#0B2A5B" stroke-width="1.6"/>
-      ${trasera ? '<rect x="62" y="24" width="36" height="10" rx="2" fill="#cfd9ea" stroke="#0B2A5B" stroke-width="1.2"/><rect x="52" y="46" width="9" height="12" rx="2" fill="#c8102e"/><rect x="99" y="46" width="9" height="12" rx="2" fill="#c8102e"/>'
-        : '<polygon points="58,40 66,24 94,24 102,40" fill="#9fb4d6" stroke="#0B2A5B" stroke-width="1.4"/><circle cx="60" cy="58" r="5" fill="#f2c200"/><circle cx="100" cy="58" r="5" fill="#f2c200"/><rect x="70" y="54" width="20" height="10" rx="2" fill="#555"/>'}
-      <rect x="68" y="${trasera ? 62 : 66}" width="24" height="8" rx="1.5" fill="#fff" stroke="#0B2A5B" stroke-width="1"/>
-      <rect x="48" y="74" width="64" height="6" rx="2" fill="#0B2A5B"/><rect x="44" y="66" width="9" height="18" rx="2" fill="#2b2b2b"/><rect x="107" y="66" width="9" height="18" rx="2" fill="#2b2b2b"/>`;
+    const tr = k === 'trasera';
+    body = `<g transform="translate(0 22)"><ellipse cx="160" cy="132" rx="96" ry="6" fill="#0b1a33" opacity=".16"/>
+      ${tr ? `<path d="M110 44 Q113 24 134 22 L186 22 Q207 24 210 44Z" fill="url(#${p}b)" stroke="#8b96a8" stroke-width="1.3"/><path d="M118 42 Q121 28 136 27 L184 27 Q199 28 202 42Z" fill="url(#${p}g)"/>
+        <rect x="96" y="46" width="128" height="60" rx="7" fill="url(#${p}b)" stroke="#8b96a8" stroke-width="1.4"/><rect x="104" y="54" width="112" height="44" rx="4" fill="none" stroke="#c4ccd9" stroke-width="1.2"/><rect x="152" y="58" width="16" height="4" rx="2" fill="#9aa5b6"/>
+        <rect x="98" y="52" width="12" height="34" rx="3" fill="#c8102e" stroke="#7a0a1c" stroke-width=".8"/><rect x="210" y="52" width="12" height="34" rx="3" fill="#c8102e" stroke="#7a0a1c" stroke-width=".8"/>
+        <rect x="138" y="76" width="44" height="14" rx="1.5" fill="#fff" stroke="#6b7586" stroke-width="1"/><text x="160" y="86.5" font-size="8" text-anchor="middle" fill="#0B2A5B" font-weight="800">PATENTE</text>
+        <rect x="90" y="104" width="140" height="13" rx="4" fill="#7c8696"/>`
+      : `<path d="M106 54 Q110 28 130 26 L190 26 Q210 28 214 54Z" fill="url(#${p}b)" stroke="#8b96a8" stroke-width="1.3"/><path d="M114 52 Q118 34 134 32 L186 32 Q202 34 206 52Z" fill="url(#${p}g)"/><path d="M122 50 L140 34 L160 34 L142 50Z" fill="#fff" opacity=".2"/>
+        <path d="M94 54 L226 54 L232 82 L232 106 L88 106 L88 82Z" fill="url(#${p}b)" stroke="#8b96a8" stroke-width="1.4"/><path d="M120 56 L200 56" stroke="#c4ccd9" stroke-width="1"/>
+        <rect x="126" y="74" width="68" height="18" rx="3" fill="#262b33"/><g stroke="#9aa5b6" stroke-width="1.6"><line x1="130" y1="79" x2="190" y2="79"/><line x1="130" y1="86" x2="190" y2="86"/></g>
+        <path d="M98 66 L124 64 L122 80 L98 82Z" fill="#eef1f6" stroke="#8b96a8" stroke-width="1"/><circle cx="110" cy="73" r="5" fill="#fff3b8" stroke="#b8a437" stroke-width=".7"/>
+        <path d="M222 66 L196 64 L198 80 L222 82Z" fill="#eef1f6" stroke="#8b96a8" stroke-width="1"/><circle cx="210" cy="73" r="5" fill="#fff3b8" stroke="#b8a437" stroke-width=".7"/>
+        <rect x="90" y="100" width="140" height="16" rx="4" fill="#7c8696"/><rect x="140" y="102" width="40" height="11" rx="1.5" fill="#fff" stroke="#6b7586" stroke-width="1"/><text x="160" y="110.5" font-size="7" text-anchor="middle" fill="#0B2A5B" font-weight="800">PATENTE</text>
+        <circle cx="108" cy="108" r="4" fill="#fff8d6" stroke="#6b7586" stroke-width=".6"/><circle cx="212" cy="108" r="4" fill="#fff8d6" stroke="#6b7586" stroke-width=".6"/>
+        <ellipse cx="90" cy="68" rx="7" ry="9" fill="#eef1f6" stroke="#8b96a8" stroke-width=".9"/><ellipse cx="230" cy="68" rx="7" ry="9" fill="#eef1f6" stroke="#8b96a8" stroke-width=".9"/>`}
+      <rect x="83" y="92" width="13" height="36" rx="5" fill="#1b1e24"/><rect x="224" y="92" width="13" height="36" rx="5" fill="#1b1e24"/></g>`;
   }
-  return `<svg viewBox="0 0 160 110" class="sk" role="img" aria-label="Cómo debe verse la foto">
-    <rect x="3" y="3" width="154" height="104" rx="6" fill="#f7f9fc" stroke="#0B2A5B" stroke-width="1.2" stroke-dasharray="4 3"/>
-    <path d="M10 22v-12h12M150 22v-12h-12M10 82v12h12M150 82v12h-12" stroke="#C8102E" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    <g transform="translate(0 6)">${body}</g><text x="80" y="104" font-size="7" text-anchor="middle" fill="#667488">Vehículo completo dentro del recuadro</text></svg>`;
+  return `<svg viewBox="0 0 320 190" class="sk" role="img" aria-label="Cómo debe verse la foto">${SVG_DEFS(p)}
+    <rect x="3" y="3" width="314" height="184" rx="10" fill="#f7f9fc" stroke="#0B2A5B" stroke-width="1.6" stroke-dasharray="6 4"/>
+    <path d="M16 38v-22h22M304 38v-22h-22M16 152v22h22M304 152v22h-22" stroke="#C8102E" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+    ${body}<text x="160" y="181" font-size="9" text-anchor="middle" fill="#667488">Vehículo completo dentro del recuadro</text></svg>`;
 }
 
 /* Vehículos (manager / solo lectura intermedio) */
