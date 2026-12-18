@@ -11,7 +11,7 @@
   const N = 72, barras = new Array(N).fill(0);
 
   function resize() { dpr = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); if (reduce) dibujar(); }
-  addEventListener('resize', resize); resize();
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 120); }); resize();
   addEventListener('pointermove', e => { tx = e.clientX / W; ty = e.clientY / H; }, { passive: true });
   addEventListener('pointerdown', e => { pulsos.push({ x: e.clientX, y: e.clientY, t: 0 }); if (pulsos.length > 6) pulsos.shift(); }, { passive: true });
 

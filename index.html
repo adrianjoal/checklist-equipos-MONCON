@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B2A5B">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Control Equipos"><meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
 <title>Control de Equipos – Checklist</title>
 <style>
 :root{--azul:#0B2A5B;--azul2:#16408a;--rojo:#C8102E;--ok:#1b8a4b;--warn:#d98a00;--bg:#f2f5fa;--card:#fff;--tx:#18222f;--mut:#667488;--bd:#d9e0ec;--r:14px}
@@ -82,7 +84,37 @@ main{padding:14px 12px 90px}#view{max-width:980px;margin:0 auto}
 .lado h4{margin:0 0 6px;color:var(--azul)}.skrow{display:grid;grid-template-columns:.8fr 1.2fr;gap:8px;align-items:center}
 .sk{width:100%;height:auto;display:block}.foto{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid var(--bd);cursor:zoom-in}
 .lado p{font-size:.8rem;margin:8px 0}
-@media print{#menu,#btnMenu{display:none!important}header.top,nav.tabs,.noprint,.stickybar,.toast{display:none!important}.modal{position:static;background:none;padding:0}.modal .box{box-shadow:none;max-width:none}body{background:#fff}main>*:not(.modal){display:none}}
+
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:hidden;min-height:100vh;min-height:100dvh}
+img,svg,canvas,video{max-width:100%}
+header.top{flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));gap:8px}
+header.top h1{flex:1 1 150px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header.top h1 small{overflow:hidden;text-overflow:ellipsis}
+#faenaSel{max-width:150px}
+main{padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
+.stickybar{padding:10px calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+.row>div{min-width:150px}
+input[type=date]{min-width:0;-webkit-appearance:none;appearance:none;min-height:44px}
+.tablewrap{-webkit-overflow-scrolling:touch}
+#menu{top:var(--hh,61px);padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#menuBg{display:none;position:fixed;left:0;right:0;bottom:0;top:var(--hh,61px);background:rgba(8,18,40,.45);z-index:29}
+.modal{padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+@media(min-width:1200px){#view{max-width:1120px}}
+@media(pointer:coarse){input,select,textarea{font-size:16px}.btn.sm{padding:10px 13px}.seg button{min-height:46px}}
+@media(max-width:899px){#menu{width:min(84vw,320px);padding-left:calc(12px + env(safe-area-inset-left))}#menu.open+#menuBg{display:block}}
+@media(max-width:560px){
+  header.top h1{font-size:.92rem}.badge{font-size:.64rem}#faenaSel{max-width:120px}
+  main{padding-top:10px}.card{padding:12px}.modal .box{padding:12px}.row>div{min-width:100%}
+  .tablewrap table,.tablewrap thead,.tablewrap tbody,.tablewrap tr,.tablewrap td{display:block;width:100%}
+  .tablewrap thead{display:none}
+  .tablewrap tr{border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:#fff}
+  .tablewrap td{border:0;padding:3px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .tablewrap td[data-l]:not([data-l=""])::before{content:attr(data-l);font-weight:700;color:var(--mut);font-size:.75rem;text-transform:uppercase;flex:0 0 38%}
+  .tablewrap td>*:not(:first-child){margin-left:0}.tablewrap td select{max-width:60%}
+}
+@media(max-width:640px){.lados{grid-template-columns:1fr}}
+@media print{#menuBg{display:none!important}#menu,#btnMenu{display:none!important}header.top,nav.tabs,.noprint,.stickybar,.toast{display:none!important}.modal{position:static;background:none;padding:0}.modal .box{box-shadow:none;max-width:none}body{background:#fff}main>*:not(.modal){display:none}}
 </style>
 </head>
 <body>
@@ -90,15 +122,15 @@ main{padding:14px 12px 90px}#view{max-width:980px;margin:0 auto}
 <div id="auth" class="login hide"></div>
 <div id="app" class="hide">
   <header class="top"><button class="btn sm ghost" id="btnMenu" title="Menú">☰</button><h1 id="hTitulo"></h1><select id="faenaSel" class="hide" style="width:auto;padding:6px 8px;font-size:.8rem"></select><span id="hRol" class="badge"></span><button class="btn sm ghost" id="btnSalir">Salir</button></header>
-  <aside id="menu"></aside>
+  <aside id="menu"></aside><div id="menuBg"></div>
   <main><div id="view"></div></main>
 </div>
 <div id="modalRoot"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="fondo.js?v=10"></script>
-<script src="firebase-config.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="fondo.js?v=11"></script>
+<script src="firebase-config.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

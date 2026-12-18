@@ -179,7 +179,9 @@ function iniciarApp() {
   fs.classList.toggle('hide', !multi);
   if (multi) { fs.innerHTML = optsFaena(S.faena); fs.onchange = () => { S.faena = fs.value; localStorage.setItem('ce_faena', S.faena); S.registros = null; S.activos = {}; S.vehiculos = {}; S.activosAll = {}; CL.activoId = ''; CV.vehId = ''; CL.items = []; CL.fotos = []; attachActivos(); render(); }; }
   attachActivos(); S.listeners.push(() => S.offActivos && S.offActivos());
-  const mn = $('#menu'); $('#btnMenu').onclick = () => mn.classList.toggle('open');
+  const mn = $('#menu'); $('#btnMenu').onclick = () => mn.classList.toggle('open'); $('#menuBg').onclick = () => mn.classList.remove('open');
+  ajustaHeader(); addEventListener('resize', ajustaHeader); addEventListener('orientationchange', () => setTimeout(ajustaHeader, 200)); if (window.ResizeObserver) new ResizeObserver(ajustaHeader).observe($('header.top'));
+  new MutationObserver(etiquetaTablas).observe($('#view'), { childList: true, subtree: true });
   pintaMenu();
   mn.onclick = (e) => { const h = e.target.closest('button.mh'); if (h) { S.menuAbierto = S.menuAbierto === h.dataset.g ? '' : h.dataset.g; sincMenu(); return; } const b = e.target.closest('button[data-m]'); if (!b) return; if (S.modulo !== b.dataset.m) { S.modulo = b.dataset.m; S.registros = null; } irTab(b.dataset.t); mn.classList.remove('open'); };
   S.modulo = 'equipos'; irTab(tabsDe('equipos')[0][0]);
@@ -195,6 +197,8 @@ function pintaMenu() {
   $('#menu').innerHTML = '<h4>Menú</h4>' + grupo('equipos', '🛠', 'Check List de Uso de Equipos') + grupo('camionetas', '🛻', 'Check List de Camionetas')
     + (esManager() ? '<div class="mg"><button class="top" data-m="usuarios" data-t="usuarios">👥 Usuarios</button></div>' : '');
 }
+function ajustaHeader() { document.documentElement.style.setProperty('--hh', $('header.top').offsetHeight + 'px'); }
+function etiquetaTablas() { document.querySelectorAll('#view .tablewrap table').forEach(t => { const th = Array.from(t.querySelectorAll('thead th')).map(x => x.textContent.trim()); t.querySelectorAll('tbody tr').forEach(tr => Array.from(tr.children).forEach((td, i) => { if (td.tagName === 'TD' && td.getAttribute('data-l') === null) td.setAttribute('data-l', td.colSpan > 1 ? '' : (th[i] || '')); })); }); }
 function sincMenu() { document.querySelectorAll('#menu .mg[data-g]').forEach(g => g.classList.toggle('abierto', g.dataset.g === S.menuAbierto)); }
 function irTab(t) {
   if (S.modulo !== 'usuarios') S.menuAbierto = S.modulo; sincMenu();
