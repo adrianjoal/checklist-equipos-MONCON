@@ -184,7 +184,12 @@ function iniciarApp() {
   ajustaHeader(); addEventListener('resize', ajustaHeader); addEventListener('orientationchange', () => setTimeout(ajustaHeader, 200)); if (window.ResizeObserver) new ResizeObserver(ajustaHeader).observe($('header.top'));
   new MutationObserver(etiquetaTablas).observe($('#view'), { childList: true, subtree: true });
   pintaMenu();
-  mn.onclick = (e) => { const h = e.target.closest('button.mh'); if (h) { S.menuAbierto = S.menuAbierto === h.dataset.g ? '' : h.dataset.g; sincMenu(); return; } const b = e.target.closest('button[data-m]'); if (!b) return; if (S.modulo !== b.dataset.m) { S.modulo = b.dataset.m; S.registros = null; } irTab(b.dataset.t); mn.classList.remove('open'); };
+  mn.onclick = (e) => {
+    const g = e.target.closest('button[data-g]');
+    if (g) { if (S.modulo !== g.dataset.g) { S.modulo = g.dataset.g; S.registros = null; irTab(tabsDe(S.modulo)[0][0]); } return; }
+    const b = e.target.closest('button[data-m]'); if (!b) return;
+    if (S.modulo !== b.dataset.m) { S.modulo = b.dataset.m; S.registros = null; } irTab(b.dataset.t); mn.classList.remove('open');
+  };
   S.modulo = 'equipos'; irTab(tabsDe('equipos')[0][0]);
 }
 function tabsDe(m) {
@@ -193,15 +198,36 @@ function tabsDe(m) {
     : esIntermedio() ? [['panel', 'Panel'], ['registros', 'Registros'], ['activos', 'Activos']]
     : [['nuevo', 'Nuevo checklist'], ['registros', 'Mis registros']];
 }
+const IC = {
+  wrench: '<path d="M14.7 6.3a4 4 0 0 0 5 5l-1 1-3-3-1 1 3 3-7.6 7.6a2.1 2.1 0 0 1-3-3l7.6-7.6-3-3 1-1 3 3 1-1a4 4 0 0 0-2-3z"/>',
+  truck: '<path d="M2.5 16.5V7h11v9.5M13.5 10h4l3.5 3.5v3h-2.5M2.5 16.5H5M9 16.5h6.5"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.3c2 .8 3.2 2.7 3.2 5.7"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  panel: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  nuevo: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v2H9zM12 10v6M9 13h6"/>',
+  registros: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  activos: '<path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>',
+  vehiculos: '<path d="M2.5 16.5V7h11v9.5M13.5 10h4l3.5 3.5v3h-2.5M2.5 16.5H5M9 16.5h6.5"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+  usuarios: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>'
+};
+const ico = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ''}</svg>`;
+const TITULO_MOD = { equipos: 'Uso de Equipos', camionetas: 'Camionetas' };
 function pintaMenu() {
-  const grupo = (m, icono, titulo) => `<div class="mg" data-g="${m}"><button class="mh" data-g="${m}"><span>${icono} ${titulo}</span><span class="chev">▸</span></button><div class="subs">${tabsDe(m).map(t => `<button class="sub" data-m="${m}" data-t="${t[0]}">${t[1]}</button>`).join('')}</div></div>`;
-  $('#menu').innerHTML = '<h4>Menú</h4>' + grupo('equipos', '🛠', 'Check List de Uso de Equipos') + grupo('camionetas', '🛻', 'Check List de Camionetas')
-    + (esManager() ? '<div class="mg"><button class="top" data-m="usuarios" data-t="usuarios">👥 Usuarios</button></div>' : '')
-    + '<div class="mg fin"><button class="top" data-m="consulta" data-t="consulta">✉️ Consulta al administrador</button></div>';
+  const g = (m, ic, t) => `<button class="rb" data-g="${m}" title="${t}">${ico(ic)}<span>${t}</span></button>`;
+  const u = (m, ic, t, cl) => `<button class="rb ${cl || ''}" data-m="${m}" data-t="${m}" title="${t}">${ico(ic)}<span>${t}</span></button>`;
+  $('#menu').innerHTML = '<nav id="rail">' + g('equipos', 'wrench', 'Equipos') + g('camionetas', 'truck', 'Camionetas') + (esManager() ? u('usuarios', 'users', 'Usuarios') : '') + u('consulta', 'mail', 'Consulta', 'fin') + '</nav><div id="subp"></div>';
 }
 function ajustaHeader() { document.documentElement.style.setProperty('--hh', $('header.top').offsetHeight + 'px'); }
 function etiquetaTablas() { document.querySelectorAll('#view .tablewrap table').forEach(t => { const th = Array.from(t.querySelectorAll('thead th')).map(x => x.textContent.trim()); t.querySelectorAll('tbody tr').forEach(tr => Array.from(tr.children).forEach((td, i) => { if (td.tagName === 'TD' && td.getAttribute('data-l') === null) td.setAttribute('data-l', td.colSpan > 1 ? '' : (th[i] || '')); })); }); }
-function sincMenu() { document.querySelectorAll('#menu .mg[data-g]').forEach(g => g.classList.toggle('abierto', g.dataset.g === S.menuAbierto)); }
+function sincMenu() {
+  const mn = $('#menu'), grp = S.modulo === 'equipos' || S.modulo === 'camionetas';
+  mn.classList.toggle('solo', !grp); document.documentElement.style.setProperty('--mw', grp ? '290px' : '78px');
+  mn.querySelectorAll('#rail button[data-g]').forEach(b => b.classList.toggle('on', b.dataset.g === S.modulo));
+  const sp = $('#subp'); if (!sp) return;
+  if (!grp) { sp.innerHTML = ''; sp.dataset.m = ''; return; }
+  if (sp.dataset.m !== S.modulo) { sp.dataset.m = S.modulo; sp.innerHTML = `<div class="sg"><span>${TITULO_MOD[S.modulo]}</span>${ico('chev')}</div>` + tabsDe(S.modulo).map(t => `<button class="sb" data-m="${S.modulo}" data-t="${t[0]}">${ico(t[0])}<span>${t[1]}</span></button>`).join(''); }
+}
 function irTab(t) {
   if (S.modulo !== 'usuarios' && S.modulo !== 'consulta') S.menuAbierto = S.modulo; sincMenu();
   S.tab = t; document.querySelectorAll('#menu button[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === S.modulo && b.dataset.t === t));
