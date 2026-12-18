@@ -497,13 +497,16 @@ const ITEMS_CAM = [
 const COMBUSTIBLE = ['Reserva', '1/4', '1/2', '3/4', 'Lleno'];
 const CV = { fase: 'antes', vehId: '', items: [], fotos: {}, extras: [], km: '', comb: '', estado: '', obs: '' };
 
-/* Bosquejos (SVG) – camioneta blanca con logo CPF translúcido en las puertas */
+/* Bosquejos (SVG) – camioneta clara con logo CPF translúcido en las puertas (efecto "fantasma" para no ser invasivo) */
 const SVG_DEFS = (p) => `<defs>
-  <linearGradient id="${p}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#eef1f6"/><stop offset="1" stop-color="#cfd6e2"/></linearGradient>
-  <linearGradient id="${p}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8aa6c8"/><stop offset="1" stop-color="#2f4a6e"/></linearGradient>
-  <radialGradient id="${p}w" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e6ebf2"/><stop offset=".55" stop-color="#9aa5b6"/><stop offset="1" stop-color="#5d6676"/></radialGradient>
-  <linearGradient id="${p}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1a33" stop-opacity=".28"/><stop offset="1" stop-color="#0b1a33" stop-opacity="0"/></linearGradient></defs>`;
-const LOGO = (x, y, w) => `<g transform="translate(${x} ${y}) scale(${(w / 100).toFixed(3)})" opacity=".55"><g fill="none" stroke="#e11d2e" stroke-width="2.4" stroke-linecap="round"><path d="M70 6 A30 30 0 0 1 70 52"/><path d="M76 -2 A40 40 0 0 1 76 60"/><path d="M82 -10 A50 50 0 0 1 82 68" opacity=".8"/></g><text x="2" y="46" font-family="Arial Black,Arial,sans-serif" font-size="48" font-weight="900" font-style="italic" fill="#0b1f6b" textLength="92" lengthAdjust="spacingAndGlyphs">CPF</text><text x="3" y="60" font-family="Arial,sans-serif" font-size="8.6" font-weight="700" fill="#0b1f6b" textLength="90" lengthAdjust="spacing">INGENIERIA LTDA</text></g>`;
+  <linearGradient id="${p}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".2" stop-color="#f1f3f7"/><stop offset=".52" stop-color="#e0e4ea"/><stop offset=".82" stop-color="#bcc4cf"/><stop offset="1" stop-color="#96a0ae"/></linearGradient>
+  <linearGradient id="${p}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9bfd9"/><stop offset=".5" stop-color="#5c7ba3"/><stop offset="1" stop-color="#1d3150"/></linearGradient>
+  <linearGradient id="${p}c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8c95a3"/><stop offset=".3" stop-color="#ffffff"/><stop offset=".6" stop-color="#b6bfcb"/><stop offset="1" stop-color="#f4f6f9"/></linearGradient>
+  <radialGradient id="${p}w" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#f3f5f8"/><stop offset=".5" stop-color="#b3bcc9"/><stop offset="1" stop-color="#6c7686"/></radialGradient>
+  <radialGradient id="${p}t" cx=".5" cy=".5" r=".5"><stop offset=".7" stop-color="#14171c"/><stop offset="1" stop-color="#363b45"/></radialGradient>
+  <filter id="${p}f" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
+const LOGO = (x, y, w) => `<g transform="translate(${x} ${y}) scale(${(w / 100).toFixed(3)})" opacity=".7"><g fill="none" stroke="#e11d2e" stroke-width="2.4" stroke-linecap="round"><path d="M70 6 A30 30 0 0 1 70 52"/><path d="M76 -2 A40 40 0 0 1 76 60"/><path d="M82 -10 A50 50 0 0 1 82 68" opacity=".8"/></g><text x="2" y="46" font-family="Arial Black,Arial,sans-serif" font-size="48" font-weight="900" font-style="italic" fill="#0b1f6b" textLength="92" lengthAdjust="spacingAndGlyphs">CPF</text><text x="3" y="60" font-family="Arial,sans-serif" font-size="8.6" font-weight="700" fill="#0b1f6b" textLength="90" lengthAdjust="spacing">INGENIERIA LTDA</text></g>`;
+const FANTASMA = '.62';   // transparencia de la camioneta
 
 function svgDonde(k) {
   const p = 'd' + k;
@@ -513,17 +516,19 @@ function svgDonde(k) {
   const dist = { frontal: [75, 30], trasera: [77, 160], izq: [1, 118], der: [90, 118] }[k];
   return `<svg viewBox="0 0 120 190" class="sk" role="img" aria-label="Dónde pararse">${SVG_DEFS(p)}
     <polygon points="${cone}" fill="rgba(200,16,46,.12)" stroke="#C8102E" stroke-width=".8" stroke-dasharray="3 2"/>
-    <ellipse cx="60" cy="94" rx="27" ry="52" fill="#0b1a33" opacity=".13"/>
-    <rect x="34.5" y="54" width="5.5" height="16" rx="2.2" fill="#262b33"/><rect x="80" y="54" width="5.5" height="16" rx="2.2" fill="#262b33"/>
-    <rect x="34.5" y="108" width="5.5" height="16" rx="2.2" fill="#262b33"/><rect x="80" y="108" width="5.5" height="16" rx="2.2" fill="#262b33"/>
-    <ellipse cx="37" cy="74" rx="3.5" ry="2.2" fill="#f4f6fa" stroke="#8b96a8" stroke-width=".6"/><ellipse cx="83" cy="74" rx="3.5" ry="2.2" fill="#f4f6fa" stroke="#8b96a8" stroke-width=".6"/>
-    <path d="M44 46 Q60 39 76 46 L79.5 63 L80.5 72 L80.5 132 Q80.5 139 73 139 L47 139 Q39.5 139 39.5 132 L39.5 72 L40.5 63 Z" fill="url(#${p}b)" stroke="#8b96a8" stroke-width="1"/>
-    <path d="M46 63 L74 63 L72 77 L48 77 Z" fill="url(#${p}g)"/><path d="M48.5 66 L60 66 L58 75 L48 75Z" fill="#fff" opacity=".18"/>
-    <rect x="48" y="77" width="24" height="20" rx="3" fill="#fff" stroke="#d3d9e3" stroke-width=".7"/><path d="M49 97 L71 97 L69.5 103 L50.5 103 Z" fill="url(#${p}g)"/>
-    <rect x="43.5" y="105" width="33" height="31" rx="2.5" fill="#c9d0db" stroke="#9aa5b6" stroke-width=".7"/><rect x="43" y="106" width="34" height="2.6" rx="1.2" fill="#14171c"/>
-    <g stroke="#aeb7c4" stroke-width=".8"><line x1="46" y1="110" x2="74" y2="110"/><line x1="46" y1="116" x2="74" y2="116"/><line x1="46" y1="122" x2="74" y2="122"/><line x1="46" y1="128" x2="74" y2="128"/></g>
-    <rect x="43" y="47" width="7" height="3.2" rx="1.4" fill="#f6df7a" stroke="#b8a437" stroke-width=".4"/><rect x="70" y="47" width="7" height="3.2" rx="1.4" fill="#f6df7a" stroke="#b8a437" stroke-width=".4"/>
-    <rect x="42.5" y="135" width="7" height="3" rx="1.2" fill="#c8102e"/><rect x="70.5" y="135" width="7" height="3" rx="1.2" fill="#c8102e"/>
+    <ellipse cx="60" cy="96" rx="28" ry="53" fill="#0b1a33" opacity=".16" filter="url(#${p}f)"/>
+    <g opacity="${FANTASMA}">
+    <rect x="34" y="54" width="6" height="17" rx="2.4" fill="#1b1e24"/><rect x="80" y="54" width="6" height="17" rx="2.4" fill="#1b1e24"/><rect x="34" y="108" width="6" height="17" rx="2.4" fill="#1b1e24"/><rect x="80" y="108" width="6" height="17" rx="2.4" fill="#1b1e24"/>
+    <path d="M36 72 L41 70 L41 77 L37 78Z" fill="#eef1f6" stroke="#7c8696" stroke-width=".6"/><path d="M84 72 L79 70 L79 77 L83 78Z" fill="#eef1f6" stroke="#7c8696" stroke-width=".6"/>
+    <path d="M44 46 Q60 39 76 46 L79.5 63 L80.5 72 L80.5 132 Q80.5 139 73 139 L47 139 Q39.5 139 39.5 132 L39.5 72 L40.5 63 Z" fill="url(#${p}b)" stroke="#7f8a9b" stroke-width="1"/>
+    <path d="M47 51 Q54 55 53 62 M73 51 Q66 55 67 62" stroke="#c4ccd9" stroke-width="1" fill="none"/>
+    <path d="M46 63 L74 63 L72 77 L48 77 Z" fill="url(#${p}g)" stroke="#14171c" stroke-width=".8"/><path d="M48.5 66 L60 66 L58 75 L48 75Z" fill="#fff" opacity=".22"/><path d="M49 70 L71 66" stroke="#14171c" stroke-width=".5"/>
+    <rect x="48" y="77" width="24" height="20" rx="3.5" fill="url(#${p}b)" stroke="#c9d0db" stroke-width=".7"/><rect x="51" y="80" width="18" height="6" rx="2" fill="#fff" opacity=".6"/>
+    <path d="M49 97 L71 97 L69.5 103 L50.5 103 Z" fill="url(#${p}g)" stroke="#14171c" stroke-width=".7"/>
+    <rect x="43.5" y="105" width="33" height="31" rx="2.5" fill="#bcc4cf" stroke="#8b96a8" stroke-width=".7"/><rect x="43" y="106" width="34" height="2.8" rx="1.2" fill="#14171c"/>
+    <g stroke="#9aa5b6" stroke-width=".8"><line x1="46" y1="112" x2="74" y2="112"/><line x1="46" y1="118" x2="74" y2="118"/><line x1="46" y1="124" x2="74" y2="124"/><line x1="46" y1="130" x2="74" y2="130"/></g>
+    <rect x="43" y="47" width="7" height="3.2" rx="1.4" fill="#fff6cf" stroke="#b8a437" stroke-width=".4"/><rect x="70" y="47" width="7" height="3.2" rx="1.4" fill="#fff6cf" stroke="#b8a437" stroke-width=".4"/>
+    <rect x="42.5" y="135" width="7" height="3" rx="1.2" fill="#c8102e"/><rect x="70.5" y="135" width="7" height="3" rx="1.2" fill="#c8102e"/></g>
     <text x="60" y="58" font-size="5.6" text-anchor="middle" fill="#0B2A5B" font-weight="800">FRENTE</text>
     <line x1="${lin[0]}" y1="${lin[1]}" x2="${lin[2]}" y2="${lin[3]}" stroke="#C8102E" stroke-width="3" stroke-linecap="round"/>
     <g transform="translate(${cam[0]} ${cam[1]}) rotate(${cam[2]})"><rect x="-8" y="-6" width="16" height="12" rx="3" fill="#C8102E"/><circle cx="3" cy="0" r="3.6" fill="#fff"/><circle cx="3" cy="0" r="1.6" fill="#0B2A5B"/><rect x="-5" y="-8" width="6" height="3" fill="#C8102E"/></g>
@@ -532,52 +537,63 @@ function svgDonde(k) {
 
 function svgComo(k) {
   const p = 'c' + k;
-  const rueda = (cx, cy) => `<circle cx="${cx}" cy="${cy}" r="24" fill="#1b1e24"/><circle cx="${cx}" cy="${cy}" r="21" fill="none" stroke="#2f343d" stroke-width="2.4" stroke-dasharray="3 2.2"/><circle cx="${cx}" cy="${cy}" r="14.5" fill="#d7dce4" stroke="#8b96a8" stroke-width="1"/>${[0, 72, 144, 216, 288].map(a => { const r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), c2 = Math.cos(r + .42), s2 = Math.sin(r + .42); return `<path d="M${cx} ${cy} L${(cx + c * 13).toFixed(1)} ${(cy + s * 13).toFixed(1)} L${(cx + c2 * 13).toFixed(1)} ${(cy + s2 * 13).toFixed(1)}Z" fill="#aab3c0" stroke="#7c8696" stroke-width=".5"/>`; }).join('')}<circle cx="${cx}" cy="${cy}" r="4.4" fill="#5d6676"/>`;
+  const rueda = (cx, cy) => {
+    const spokes = [0, 72, 144, 216, 288].map(a => { const r = a * Math.PI / 180, r2 = r + .5, r3 = r - .12; const f = (rr, q) => `${(cx + Math.cos(rr) * q).toFixed(1)} ${(cy + Math.sin(rr) * q).toFixed(1)}`; return `<path d="M${f(r3, 5)} L${f(r3, 13.4)} L${f(r2, 13.4)} L${f(r2 - .2, 5)}Z" fill="#8f99a8" stroke="#5d6676" stroke-width=".5"/><path d="M${f(r3, 5.5)} L${f(r3, 12.6)}" stroke="#e8ecf2" stroke-width=".9" opacity=".8"/>`; }).join('');
+    const nuts = [0, 72, 144, 216, 288].map(a => `<circle cx="${(cx + Math.cos((a + 36) * Math.PI / 180) * 6.6).toFixed(1)}" cy="${(cy + Math.sin((a + 36) * Math.PI / 180) * 6.6).toFixed(1)}" r="1.1" fill="#3a404b"/>`).join('');
+    return `<circle cx="${cx}" cy="${cy}" r="24.5" fill="url(#${p}t)"/><circle cx="${cx}" cy="${cy}" r="22" fill="none" stroke="#3b414c" stroke-width="2.2" stroke-dasharray="2.6 1.8"/><circle cx="${cx}" cy="${cy}" r="18.6" fill="none" stroke="#2a2e36" stroke-width="1.4"/><circle cx="${cx}" cy="${cy}" r="15" fill="#1a1d23"/><circle cx="${cx}" cy="${cy}" r="14.4" fill="url(#${p}w)" stroke="#6c7686" stroke-width=".8"/>${spokes}<circle cx="${cx}" cy="${cy}" r="5" fill="#2f353f"/><circle cx="${cx}" cy="${cy}" r="3.4" fill="url(#${p}w)"/>${nuts}`;
+  };
   const lado = (k === 'izq' || k === 'der');
   let body = '';
   if (lado) {
     const mir = k === 'izq';
     const lx = (x, w) => mir ? 320 - x - w : x;      // los logos no se espejan, para que se lean bien
-    body = `<g ${mir ? 'transform="translate(320 0) scale(-1 1)"' : ''}>
-      <ellipse cx="164" cy="132" rx="146" ry="7" fill="#0b1a33" opacity=".16"/>
-      <path d="M28 104 L28 82 Q28 71 36 71 L119 71 L123 47 Q127 29 148 28 L194 28 Q205 28 213 40 L233 64 L282 70 Q298 74 299 88 L299 103 Q299 109 292 109 Z" fill="url(#${p}b)" stroke="#8b96a8" stroke-width="1.4"/>
-      <path d="M30 81 L119 81 L119 71 L36 71 Q30 71 30 78Z" fill="#cfd6e2"/><path d="M126 76 L226 76" stroke="#c4ccd9" stroke-width="1"/><path d="M30 92 L122 92" stroke="#c4ccd9" stroke-width="1"/>
-      <path d="M233 64 L282 70" stroke="#b9c1cd" stroke-width="2"/><path d="M248 66 Q262 66 276 70" stroke="#fff" stroke-width="2" opacity=".7" fill="none"/>
-      <path d="M130 44 Q133 31 148 30 L158 30 L158 60 L128 60Z" fill="url(#${p}g)" stroke="#8b96a8" stroke-width=".8"/>
-      <path d="M163 30 L192 30 Q200 30 206 38 L215 60 L163 60Z" fill="url(#${p}g)" stroke="#8b96a8" stroke-width=".8"/><path d="M166 33 L190 33 L170 58 L166 58Z" fill="#fff" opacity=".2"/>
-      <g stroke="#9aa5b6" stroke-width="1" fill="none"><path d="M126 60 L126 102"/><path d="M160.5 30 L160.5 103"/><path d="M213 60 L216 103"/></g>
-      <rect x="146" y="68" width="9" height="2.8" rx="1.4" fill="#aab3c0" stroke="#8b96a8" stroke-width=".4"/><rect x="198" y="68" width="9" height="2.8" rx="1.4" fill="#aab3c0" stroke="#8b96a8" stroke-width=".4"/>
-      <path d="M205 49 L219 46 L221 57 L208 60Z" fill="#eef1f6" stroke="#7c8696" stroke-width="1"/><path d="M209 50 L218 48 L219 55 L210 57Z" fill="#9fb0c8"/>
-      <path d="M110 71 L111 49 Q112 41 119 41 L123 41" stroke="#14171c" stroke-width="4.2" fill="none" stroke-linecap="round"/>
-      <path d="M266 70 L293 77 L293 84 L264 81Z" fill="#e8eef7" stroke="#6b7586" stroke-width=".8"/><path d="M270 73 L289 78 L289 81 L269 78Z" fill="#1c2330"/>
-      <rect x="281" y="94" width="13" height="9" rx="2" fill="#14171c"/><circle cx="288" cy="98.5" r="2.8" fill="#fff3b8"/>
-      <rect x="268" y="102" width="31" height="7" rx="2" fill="#20242b"/><rect x="26" y="101" width="14" height="8" rx="2" fill="#20242b"/><rect x="28" y="77" width="4" height="11" rx="1.5" fill="#c8102e"/>
-      <rect x="130" y="104" width="86" height="5" rx="2" fill="#20242b"/>
-      <path d="M46 109 A31 31 0 0 1 108 109Z" fill="#20242b"/><path d="M201 109 A31 31 0 0 1 263 109Z" fill="#20242b"/>
-      ${rueda(77, 108)}${rueda(232, 108)}</g>`;
-    body = `<g transform="translate(0 24)">${body}${LOGO(lx(130, 28), 74, 28)}${LOGO(lx(166, 38), 74, 38)}</g>`;
+    body = `<ellipse cx="164" cy="134" rx="150" ry="6" fill="#0b1a33" opacity=".24" filter="url(#${p}f)"/>
+    <g opacity="${FANTASMA}"><g ${mir ? 'transform="translate(320 0) scale(-1 1)"' : ''}>
+      <path d="M112 108 L214 108 L214 124 L112 124Z" fill="#171a20" opacity=".9"/><path d="M130 112 L206 112" stroke="#3a404b" stroke-width="2"/>
+      <path d="M28 104 L28 82 Q28 71 36 71 L119 71 L123 47 Q127 29 148 28 L194 28 Q205 28 213 40 L233 64 L282 70 Q298 74 299 88 L299 103 Q299 109 292 109 Z" fill="url(#${p}b)" stroke="#7f8a9b" stroke-width="1.3"/>
+      <path d="M30 81 L119 81 L119 71 L36 71 Q30 71 30 78Z" fill="#c8cfda"/><path d="M30 71 L119 71" stroke="#fff" stroke-width="1.6" opacity=".9"/>
+      <path d="M126 75 L228 71" stroke="#fff" stroke-width="1.8" opacity=".95"/><path d="M126 78 L228 74" stroke="#aab3c0" stroke-width="1"/><path d="M30 92 L122 92" stroke="#aab3c0" stroke-width="1"/>
+      <path d="M233 64 L282 70" stroke="#aeb7c4" stroke-width="2"/><path d="M240 63 Q262 64 280 68" stroke="#fff" stroke-width="2.4" opacity=".85" fill="none"/>
+      <path d="M130 44 Q133 31 148 30 L158 30 L158 60 L128 60Z" fill="url(#${p}g)" stroke="#14171c" stroke-width="1.8"/><path d="M134 44 Q137 34 148 33 L152 33 L142 58 L132 58Z" fill="#fff" opacity=".24"/>
+      <path d="M163 30 L192 30 Q200 30 206 38 L215 60 L163 60Z" fill="url(#${p}g)" stroke="#14171c" stroke-width="1.8"/><path d="M167 33 L190 33 L171 58 L167 58Z" fill="#fff" opacity=".24"/><path d="M180 58 L196 33 L199 33 L184 58Z" fill="#fff" opacity=".12"/>
+      <rect x="158.5" y="29" width="4.5" height="32" fill="#14171c"/>
+      <g stroke="#7f8a9b" stroke-width="1" fill="none"><path d="M126 60 L126 103"/><path d="M213 60 L216 103"/><path d="M160.8 60 L160.8 103"/></g><g stroke="#fff" stroke-width=".7" opacity=".8"><path d="M127.2 62 L127.2 102"/><path d="M162 62 L162 102"/><path d="M214.2 62 L217 102"/></g>
+      <rect x="146" y="68" width="10" height="3.2" rx="1.6" fill="url(#${p}c)" stroke="#6b7586" stroke-width=".4"/><rect x="198" y="68" width="10" height="3.2" rx="1.6" fill="url(#${p}c)" stroke="#6b7586" stroke-width=".4"/>
+      <path d="M204 49 L219 45 L221 57 L208 61Z" fill="url(#${p}c)" stroke="#6b7586" stroke-width="1"/><path d="M208 50.5 L218 47.5 L219 55 L210 58Z" fill="#8aa0bf"/><rect x="214" y="45.8" width="5" height="1.6" fill="#ffb347"/>
+      <rect x="100" y="76" width="9" height="12" rx="1.5" fill="#cdd4de" stroke="#9aa5b6" stroke-width=".6"/>
+      <path d="M110 71 L111 49 Q112 41 119 41 L123 41" stroke="#14171c" stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M111.6 70 L112.4 50" stroke="#5d6676" stroke-width=".9"/>
+      <path d="M264 69 L294 77 L294 85 L262 81Z" fill="url(#${p}c)" stroke="#6b7586" stroke-width=".9"/><path d="M268 72 L290 78 L290 82 L267 79Z" fill="#141923"/><path d="M270 73.5 L288 78.4" stroke="#bfe3ff" stroke-width="1"/><ellipse cx="277" cy="77.5" rx="4" ry="2.4" fill="#4a5a78"/>
+      <rect x="280" y="93" width="14" height="10" rx="2" fill="#14171c"/><circle cx="287" cy="98" r="3.2" fill="#fff3b8"/><circle cx="287" cy="98" r="1.4" fill="#fff"/>
+      <rect x="266" y="102" width="33" height="8" rx="2.5" fill="#1a1d23"/><rect x="274" y="104" width="18" height="2.4" rx="1.2" fill="#6c7686"/>
+      <rect x="26" y="101" width="15" height="9" rx="2.5" fill="#1a1d23"/><rect x="28" y="77" width="4.4" height="12" rx="1.6" fill="#c8102e" stroke="#7a0a1c" stroke-width=".6"/><rect x="29.5" y="78.5" width="1.6" height="9" fill="#ff8a98" opacity=".7"/>
+      <path d="M124 102 L216 102 L216 109 L124 109Z" fill="#1a1d23"/>
+      <path d="M42 109 A35 35 0 0 1 112 109Z" fill="#0f1217" stroke="#1a1d23" stroke-width="3"/><path d="M197 109 A35 35 0 0 1 267 109Z" fill="#0f1217" stroke="#1a1d23" stroke-width="3"/>
+      ${rueda(77, 108)}${rueda(232, 108)}</g>${LOGO(lx(130, 28), 76, 28)}${LOGO(lx(166, 38), 76, 38)}</g>`;
+    body = `<g transform="translate(0 22)">${body}</g>`;
   } else {
     const tr = k === 'trasera';
-    const barra = tr ? `<path d="M110 62 L110 34 Q110 28 116 28 L204 28 Q210 28 210 34 L210 62" stroke="#14171c" stroke-width="5" fill="none" stroke-linecap="round"/>` : '';
-    body = `<g transform="translate(0 20)"><ellipse cx="160" cy="132" rx="98" ry="6" fill="#0b1a33" opacity=".16"/>
-      ${tr ? `<path d="M112 48 Q115 28 134 26 L186 26 Q205 28 208 48Z" fill="url(#${p}b)" stroke="#8b96a8" stroke-width="1.3"/><path d="M120 46 Q123 33 137 31 L183 31 Q197 33 200 46Z" fill="url(#${p}g)"/>${barra}
-        <rect x="96" y="50" width="128" height="58" rx="7" fill="url(#${p}b)" stroke="#8b96a8" stroke-width="1.4"/><rect x="104" y="58" width="112" height="42" rx="4" fill="none" stroke="#c4ccd9" stroke-width="1.2"/><rect x="148" y="61" width="24" height="5" rx="2.5" fill="#aab3c0" stroke="#8b96a8" stroke-width=".5"/>
-        <text x="160" y="76" font-size="8" text-anchor="middle" fill="#7c8696" font-weight="800" letter-spacing="1.5">JMC</text>
-        <rect x="98" y="56" width="11" height="36" rx="3" fill="#c8102e" stroke="#7a0a1c" stroke-width=".8"/><rect x="211" y="56" width="11" height="36" rx="3" fill="#c8102e" stroke="#7a0a1c" stroke-width=".8"/>
-        <rect x="138" y="80" width="44" height="14" rx="1.5" fill="#fff" stroke="#6b7586" stroke-width="1"/><text x="160" y="90.5" font-size="8" text-anchor="middle" fill="#0B2A5B" font-weight="800">PATENTE</text>
-        <rect x="90" y="106" width="140" height="14" rx="4" fill="#20242b"/><rect x="100" y="108" width="30" height="4" rx="2" fill="#7c8696"/><rect x="190" y="108" width="30" height="4" rx="2" fill="#7c8696"/>`
-      : `<path d="M106 56 Q110 28 132 26 L188 26 Q210 28 214 56Z" fill="url(#${p}b)" stroke="#8b96a8" stroke-width="1.3"/><path d="M113 54 Q117 34 134 32 L186 32 Q203 34 207 54Z" fill="url(#${p}g)"/><path d="M121 52 L141 34 L163 34 L143 52Z" fill="#fff" opacity=".22"/>
-        <path d="M94 56 L226 56 L233 84 L233 108 L87 108 L87 84Z" fill="url(#${p}b)" stroke="#8b96a8" stroke-width="1.4"/><path d="M118 58 Q132 66 140 60M202 58 Q188 66 180 60" stroke="#c4ccd9" stroke-width="1.2" fill="none"/>
-        <path d="M120 72 L200 72 L204 98 L116 98Z" fill="#14171c" stroke="#6b7586" stroke-width="1.4"/><rect x="120" y="70" width="80" height="4" fill="#d7dce4"/>
-        <g stroke="#3a404b" stroke-width="1"><line x1="124" y1="80" x2="196" y2="80"/><line x1="123" y1="86" x2="197" y2="86"/><line x1="122" y1="92" x2="198" y2="92"/><line x1="140" y1="74" x2="138" y2="98"/><line x1="160" y1="74" x2="160" y2="98"/><line x1="180" y1="74" x2="182" y2="98"/></g>
-        <text x="160" y="69" font-size="6" text-anchor="middle" fill="#14171c" font-weight="800" letter-spacing="1.2">JMC</text>
-        <path d="M95 66 L116 70 L115 84 L95 80Z" fill="#e8eef7" stroke="#6b7586" stroke-width="1"/><path d="M99 70 L113 73 L113 79 L99 76Z" fill="#1c2330"/>
-        <path d="M225 66 L204 70 L205 84 L225 80Z" fill="#e8eef7" stroke="#6b7586" stroke-width="1"/><path d="M221 70 L207 73 L207 79 L221 76Z" fill="#1c2330"/>
-        <rect x="92" y="96" width="136" height="20" rx="5" fill="url(#${p}b)" stroke="#8b96a8" stroke-width="1.2"/><rect x="96" y="108" width="128" height="9" rx="3" fill="#20242b"/>
-        <rect x="140" y="99" width="40" height="11" rx="1.5" fill="#fff" stroke="#6b7586" stroke-width="1"/><text x="160" y="107.5" font-size="7" text-anchor="middle" fill="#0B2A5B" font-weight="800">PATENTE</text>
-        <rect x="100" y="98" width="14" height="10" rx="2.5" fill="#14171c"/><circle cx="107" cy="103" r="3" fill="#fff3b8"/><rect x="206" y="98" width="14" height="10" rx="2.5" fill="#14171c"/><circle cx="213" cy="103" r="3" fill="#fff3b8"/>
-        <path d="M84 62 L96 60 L97 76 L86 78Z" fill="#eef1f6" stroke="#7c8696" stroke-width="1"/><path d="M236 62 L224 60 L223 76 L234 78Z" fill="#eef1f6" stroke="#7c8696" stroke-width="1"/>`}
-      <rect x="81" y="92" width="14" height="38" rx="6" fill="#1b1e24"/><rect x="225" y="92" width="14" height="38" rx="6" fill="#1b1e24"/></g>`;
+    const neumatico = `<rect x="80" y="90" width="15" height="42" rx="6.5" fill="#14171c"/><rect x="225" y="90" width="15" height="42" rx="6.5" fill="#14171c"/><g stroke="#3a404b" stroke-width="1.1"><path d="M82 98h11M82 106h11M82 114h11M82 122h11M227 98h11M227 106h11M227 114h11M227 122h11"/></g>`;
+    body = `<g transform="translate(0 18)"><ellipse cx="160" cy="134" rx="100" ry="6" fill="#0b1a33" opacity=".24" filter="url(#${p}f)"/><g opacity="${FANTASMA}">
+      ${tr ? `<path d="M112 48 Q115 28 134 26 L186 26 Q205 28 208 48Z" fill="url(#${p}b)" stroke="#7f8a9b" stroke-width="1.3"/><path d="M120 46 Q123 33 137 31 L183 31 Q197 33 200 46Z" fill="url(#${p}g)" stroke="#14171c" stroke-width="1.6"/><path d="M124 44 L142 32 L158 32 L140 44Z" fill="#fff" opacity=".22"/><path d="M160 32 L160 46" stroke="#14171c" stroke-width="1"/>
+        <path d="M110 64 L110 36 Q110 29 117 29 L203 29 Q210 29 210 36 L210 64" stroke="#14171c" stroke-width="5.4" fill="none" stroke-linecap="round"/><path d="M111 62 L111 37" stroke="#5d6676" stroke-width="1"/>
+        <rect x="96" y="50" width="128" height="58" rx="7" fill="url(#${p}b)" stroke="#7f8a9b" stroke-width="1.4"/><path d="M98 56 L222 56" stroke="#fff" stroke-width="1.6" opacity=".9"/><rect x="104" y="60" width="112" height="40" rx="4" fill="none" stroke="#aab3c0" stroke-width="1.2"/><rect x="146" y="62" width="28" height="6" rx="3" fill="url(#${p}c)" stroke="#6b7586" stroke-width=".5"/>
+        <text x="160" y="80" font-size="8" text-anchor="middle" fill="#8b96a8" font-weight="800" letter-spacing="1.5">JMC</text>
+        <rect x="98" y="55" width="12" height="38" rx="3.5" fill="#c8102e" stroke="#7a0a1c" stroke-width=".8"/><rect x="100" y="58" width="3" height="30" fill="#ff8a98" opacity=".7"/><rect x="210" y="55" width="12" height="38" rx="3.5" fill="#c8102e" stroke="#7a0a1c" stroke-width=".8"/><rect x="217" y="58" width="3" height="30" fill="#ff8a98" opacity=".7"/>
+        <rect x="138" y="83" width="44" height="14" rx="1.5" fill="#fff" stroke="#6b7586" stroke-width="1"/><text x="160" y="93.5" font-size="8" text-anchor="middle" fill="#0B2A5B" font-weight="800">PATENTE</text>
+        <rect x="90" y="106" width="140" height="15" rx="4.5" fill="#1a1d23"/><rect x="98" y="108" width="34" height="4.4" rx="2.2" fill="#7c8696"/><rect x="188" y="108" width="34" height="4.4" rx="2.2" fill="#7c8696"/><rect x="148" y="108" width="24" height="3" rx="1.5" fill="#3a404b"/>`
+      : `<path d="M106 56 Q110 28 132 26 L188 26 Q210 28 214 56Z" fill="url(#${p}b)" stroke="#7f8a9b" stroke-width="1.3"/><path d="M113 54 Q117 34 134 32 L186 32 Q203 34 207 54Z" fill="url(#${p}g)" stroke="#14171c" stroke-width="1.8"/><path d="M121 52 L141 34 L163 34 L143 52Z" fill="#fff" opacity=".24"/><path d="M170 52 L188 34 L193 34 L176 52Z" fill="#fff" opacity=".12"/>
+        <path d="M130 52 L164 36 M170 52 L198 38" stroke="#14171c" stroke-width="1.4"/><path d="M114 54 L128 36 M206 54 L192 36" stroke="#14171c" stroke-width="3.2"/>
+        <path d="M94 56 L226 56 L233 84 L233 108 L87 108 L87 84Z" fill="url(#${p}b)" stroke="#7f8a9b" stroke-width="1.4"/><path d="M110 58 Q130 70 142 60M210 58 Q190 70 178 60" stroke="#fff" stroke-width="1.8" fill="none" opacity=".9"/><path d="M110 61 Q130 73 142 63M210 61 Q190 73 178 63" stroke="#aab3c0" stroke-width="1" fill="none"/>
+        <path d="M117 71 L203 71 Q206 71 206 74 L203 98 L117 98 L114 74 Q114 71 117 71Z" fill="url(#${p}c)" stroke="#6b7586" stroke-width="1.2"/><path d="M120 76 L200 76 L203 96 L117 96Z" fill="#10141a"/>
+        <g stroke="#454c58" stroke-width=".9"><path d="M122 82H198M121 88H199M120 93H200"/><path d="M130 76L128 96M140 76L139 96M150 76L150 96M160 76V96M170 76L170 96M180 76L181 96M190 76L192 96"/></g>
+        <text x="160" y="73.4" font-size="5.2" text-anchor="middle" fill="#14171c" font-weight="900" letter-spacing="1.2">JMC</text>
+        <path d="M94 65 L117 69 L115 85 L95 81Z" fill="#eef2f8" stroke="#6b7586" stroke-width="1"/><path d="M98 70 L113 73 L112 80 L98 77Z" fill="#141923"/><ellipse cx="105" cy="75.4" rx="5" ry="3" fill="#4a5a78"/><path d="M99 69 L112 71.6" stroke="#bfe3ff" stroke-width="1.1"/>
+        <path d="M226 65 L203 69 L205 85 L225 81Z" fill="#eef2f8" stroke="#6b7586" stroke-width="1"/><path d="M222 70 L207 73 L208 80 L222 77Z" fill="#141923"/><ellipse cx="215" cy="75.4" rx="5" ry="3" fill="#4a5a78"/><path d="M221 69 L208 71.6" stroke="#bfe3ff" stroke-width="1.1"/>
+        <rect x="90" y="96" width="140" height="22" rx="6" fill="url(#${p}b)" stroke="#7f8a9b" stroke-width="1.2"/><rect x="96" y="106" width="128" height="12" rx="4" fill="#1a1d23"/><rect x="128" y="109" width="64" height="5" rx="2" fill="#8b96a8"/>
+        <rect x="140" y="98" width="40" height="11" rx="1.5" fill="#fff" stroke="#6b7586" stroke-width="1"/><text x="160" y="106.5" font-size="7" text-anchor="middle" fill="#0B2A5B" font-weight="800">PATENTE</text>
+        <rect x="98" y="97" width="16" height="11" rx="3" fill="#14171c"/><circle cx="106" cy="102.5" r="3.4" fill="#fff3b8"/><circle cx="106" cy="102.5" r="1.5" fill="#fff"/><rect x="206" y="97" width="16" height="11" rx="3" fill="#14171c"/><circle cx="214" cy="102.5" r="3.4" fill="#fff3b8"/><circle cx="214" cy="102.5" r="1.5" fill="#fff"/>
+        <path d="M84 60 L96 58 L98 76 L86 79Z" fill="url(#${p}c)" stroke="#6b7586" stroke-width="1"/><path d="M87 62 L95 60.5 L96 72 L88 74Z" fill="#8aa0bf"/><path d="M236 60 L224 58 L222 76 L234 79Z" fill="url(#${p}c)" stroke="#6b7586" stroke-width="1"/><path d="M233 62 L225 60.5 L224 72 L232 74Z" fill="#8aa0bf"/>`}
+      ${neumatico}</g></g>`;
   }
   return `<svg viewBox="0 0 320 190" class="sk" role="img" aria-label="Cómo debe verse la foto">${SVG_DEFS(p)}
     <rect x="3" y="3" width="314" height="184" rx="10" fill="#f7f9fc" stroke="#0B2A5B" stroke-width="1.6" stroke-dasharray="6 4"/>
