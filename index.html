@@ -62,9 +62,9 @@ tr.click{cursor:pointer}tr.click:hover{background:#f0f4fb}
 .stickybar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--bd);padding:10px 12px;z-index:15}.stickybar .in{max-width:980px;margin:0 auto}
 
 main{padding:14px 12px 90px}#view{max-width:980px;margin:0 auto}
-#menu{position:fixed;top:61px;left:0;bottom:0;width:250px;background:#fff;border-right:1px solid var(--bd);padding:12px;z-index:30;overflow:auto;transition:transform .25s}
+#menu{display:flex;flex-direction:column;position:fixed;top:61px;left:0;bottom:0;width:250px;background:#fff;border-right:1px solid var(--bd);padding:12px;z-index:30;overflow:auto;transition:transform .25s}
 #menu h4{font-size:.72rem;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:4px 4px 10px}
-#menu .mg{margin-bottom:14px}
+#menu .mg{margin-bottom:14px;flex:none}#menu .mg.fin{margin-top:auto;margin-bottom:0;padding-top:12px;border-top:1px solid var(--bd)}
 #menu .mh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;color:var(--azul);font-size:.86rem;line-height:1.25;padding:11px 10px;background:#f2f5fa;border-radius:10px;margin-bottom:4px}
 #menu .mh .chev{transition:transform .2s;color:var(--rojo)}
 #menu .mg.abierto .mh{background:#e6edf8;box-shadow:inset 4px 0 0 var(--rojo)}
@@ -129,8 +129,8 @@ input[type=date]{min-width:0;-webkit-appearance:none;appearance:none;min-height:
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="fondo.js?v=11"></script>
-<script src="firebase-config.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="fondo.js?v=12"></script>
+<script src="firebase-config.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

@@ -31,3 +31,8 @@ Faenas: `colorados` (Mina Los Colorados) y `pellets` (Planta de Pellets). Cada u
 - Las fotos se comprimen (máx. 1100 px, JPEG) y se guardan en la base (`/fotos`), con fecha, nombre y equipo estampados. Si prefieres Firebase Storage (requiere plan Blaze), se puede migrar.
 - Los registros no se pueden modificar una vez guardados (solo el manager puede eliminarlos).
 - Los ítems del checklist por tipo de equipo están en `app.js` (`COMUNES` / `ESPECIFICOS`).
+
+## Correos (consultas y avisos)
+- Menú inferior "Consulta al administrador": envía nombre completo, usuario, faena y mensaje a `adrian.jofre@ndtcpf.cl`.
+- Cada checklist de equipo, de camioneta y cada solicitud de cuenta envía un aviso por correo a los destinatarios de `correosNotificacion` (en `firebase-config.js`).
+- Se usa FormSubmit.co. El primer envío manda un correo de activación a esa casilla: hay que pulsar "Activate Form" una sola vez.

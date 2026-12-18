@@ -16,6 +16,7 @@ window.APP_OPCIONES = {
   nombreEmpresa: "CPF Ingeniería",
   tituloApp: "Control de Equipos",
   permitirAutoRegistro: true,   // true: cualquiera puede solicitar cuenta (queda "pendiente" hasta que un manager la valide)
+  correosNotificacion: ["adrian.jofre@ndtcpf.cl"], // reciben aviso de cada checklist, solicitud de cuenta y consulta (agrega más correos a la lista)
   maxFotos: 6,
   dominioInterno: "checklist-equipos.app" // el usuario "jperez" se guarda como jperez@checklist-equipos.app
 };

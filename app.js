@@ -137,6 +137,7 @@ function pantallaRegistro(msg) {
     try {
       const cr = await auth.createUserWithEmailAndPassword(emailDe(u), p);
       await db.ref('users/' + cr.user.uid).set({ username: u, nombre: nom, rol: 'invitado', faena: fae, estado: 'pendiente', creado: firebase.database.ServerValue.TIMESTAMP });
+      notifica('Nueva solicitud de cuenta – ' + nom, { Formulario: 'Solicitud de cuenta', Nombre: nom, Usuario: u, Faena: FAENAS[fae], Estado: 'Pendiente de validación', Fecha: new Date().toLocaleString('es-CL') });
       await auth.signOut(); S.registrando = false;
       pantallaLogin('Solicitud enviada. Un manager debe validar tu cuenta.', 'ok');
     } catch (e) { S.registrando = false; try { await auth.signOut(); } catch (_) { } pantallaRegistro(errTxt(e)); }
@@ -195,19 +196,20 @@ function tabsDe(m) {
 function pintaMenu() {
   const grupo = (m, icono, titulo) => `<div class="mg" data-g="${m}"><button class="mh" data-g="${m}"><span>${icono} ${titulo}</span><span class="chev">▸</span></button><div class="subs">${tabsDe(m).map(t => `<button class="sub" data-m="${m}" data-t="${t[0]}">${t[1]}</button>`).join('')}</div></div>`;
   $('#menu').innerHTML = '<h4>Menú</h4>' + grupo('equipos', '🛠', 'Check List de Uso de Equipos') + grupo('camionetas', '🛻', 'Check List de Camionetas')
-    + (esManager() ? '<div class="mg"><button class="top" data-m="usuarios" data-t="usuarios">👥 Usuarios</button></div>' : '');
+    + (esManager() ? '<div class="mg"><button class="top" data-m="usuarios" data-t="usuarios">👥 Usuarios</button></div>' : '')
+    + '<div class="mg fin"><button class="top" data-m="consulta" data-t="consulta">✉️ Consulta al administrador</button></div>';
 }
 function ajustaHeader() { document.documentElement.style.setProperty('--hh', $('header.top').offsetHeight + 'px'); }
 function etiquetaTablas() { document.querySelectorAll('#view .tablewrap table').forEach(t => { const th = Array.from(t.querySelectorAll('thead th')).map(x => x.textContent.trim()); t.querySelectorAll('tbody tr').forEach(tr => Array.from(tr.children).forEach((td, i) => { if (td.tagName === 'TD' && td.getAttribute('data-l') === null) td.setAttribute('data-l', td.colSpan > 1 ? '' : (th[i] || '')); })); }); }
 function sincMenu() { document.querySelectorAll('#menu .mg[data-g]').forEach(g => g.classList.toggle('abierto', g.dataset.g === S.menuAbierto)); }
 function irTab(t) {
-  if (S.modulo !== 'usuarios') S.menuAbierto = S.modulo; sincMenu();
+  if (S.modulo !== 'usuarios' && S.modulo !== 'consulta') S.menuAbierto = S.modulo; sincMenu();
   S.tab = t; document.querySelectorAll('#menu button[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === S.modulo && b.dataset.t === t));
   window.scrollTo(0, 0); render();
 }
 function render() {
   const v = $('#view');
-  const mapa = S.modulo === 'usuarios' ? { usuarios: vUsuarios } : S.modulo === 'camionetas' ? { nuevo: vNuevoCam, registros: vRegistros, vehiculos: vVehiculos } : { panel: vPanel, nuevo: vNuevo, registros: vRegistros, activos: vActivos, usuarios: vUsuarios };
+  const mapa = S.modulo === 'consulta' ? { consulta: vConsulta } : S.modulo === 'usuarios' ? { usuarios: vUsuarios } : S.modulo === 'camionetas' ? { nuevo: vNuevoCam, registros: vRegistros, vehiculos: vVehiculos } : { panel: vPanel, nuevo: vNuevo, registros: vRegistros, activos: vActivos, usuarios: vUsuarios };
   (mapa[S.tab] || vNuevo)(v);
 }
 
@@ -356,6 +358,7 @@ async function enviar() {
     const up = {}; up[fp('registros/' + S.perfil.uid + '/' + id)] = reg; up[fp('fotos/' + S.perfil.uid + '/' + id)] = CL.fotos;
     await db.ref().update(up);
     Object.assign(CL, { activoId: '', items: [], fotos: [], firmado: false, estado: '', obs: '' }); S.registros = null;
+    notifica('Nuevo checklist de equipo – ' + reg.activoNombre + ' – ' + (ESTADOS[reg.estado] || [reg.estado])[0], resumenReg('Check List de Uso de Equipos', reg));
     toast('✔ Checklist guardado'); irTab(esManager() ? 'registros' : 'registros');
   } catch (e) { btn.disabled = false; btn.textContent = 'Guardar checklist'; alert('No se pudo guardar: ' + errTxt(e)); }
 }
@@ -703,8 +706,44 @@ async function enviarCam() {
     const up = {}; up[fp('registros/' + S.perfil.uid + '/' + id)] = reg; up[fp('fotos/' + S.perfil.uid + '/' + id)] = fotos;
     await db.ref().update(up);
     Object.assign(CV, { vehId: '', items: [], fotos: {}, extras: [], km: '', comb: '', estado: '', obs: '' }); S.registros = null;
+    notifica('Nuevo checklist de camioneta – ' + reg.activoNombre + ' – ' + (ESTADOS[reg.estado] || [reg.estado])[0], resumenReg('Check List de Camionetas', reg, { Kilometraje: reg.km, Combustible: reg.comb }));
     toast('✔ Checklist de camioneta guardado'); irTab('registros');
   } catch (e) { btn.disabled = false; btn.textContent = 'Guardar checklist'; alert('No se pudo guardar: ' + errTxt(e)); }
+}
+
+/* ---------- Correo (notificaciones y consultas) ---------- */
+const CORREOS = (OPT.correosNotificacion && OPT.correosNotificacion.length) ? OPT.correosNotificacion : ['adrian.jofre@ndtcpf.cl'];
+async function enviaCorreo(asunto, campos, replyTo) {
+  const body = Object.assign({ _subject: asunto, _template: 'table', _captcha: 'false' }, campos);
+  if (CORREOS.length > 1) body._cc = CORREOS.slice(1).join(',');
+  if (replyTo) body._replyto = replyTo;
+  const r = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(CORREOS[0]), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || String(j.success) !== 'true') throw new Error(j.message || 'El servicio de correo no respondió.');
+}
+const notifica = (asunto, campos) => { try { enviaCorreo(asunto, campos).catch(() => { }); } catch (_) { } };   // aviso en segundo plano: nunca bloquea el guardado
+function resumenReg(titulo, reg, extra) {
+  const fallas = (reg.items || []).filter(i => i.r === 'falla').map(i => '• ' + i.t + (i.crit ? ' (CRÍTICO)' : '') + ': ' + (i.c || '')).join('\n');
+  return Object.assign({ Formulario: titulo, Trabajador: reg.nombre, Usuario: reg.usuario, Faena: FAENAS[reg.faena] || reg.faena, [reg.modulo === 'camioneta' ? 'Camioneta' : 'Equipo']: reg.activoNombre + (reg.activoCodigo ? ' (' + reg.activoCodigo + ')' : ''), Momento: reg.fase === 'antes' ? 'Antes del uso' : 'Después del uso', Lugar: reg.lugar, 'Estado general': (ESTADOS[reg.estado] || [reg.estado])[0], 'Fallas': reg.fallas ? reg.fallas + '\n' + fallas : 'Sin fallas', Observaciones: reg.obs || '-', Fotos: reg.nFotos, Fecha: new Date().toLocaleString('es-CL') }, extra || {});
+}
+async function vConsulta(v) {
+  const p = S.perfil;
+  v.innerHTML = `<div class="card"><h2>✉️ Consulta al administrador</h2><p class="muted">Escribe tu consulta o problema. Se enviará por correo al administrador junto con tu nombre completo.</p>
+    <label class="f">Nombre completo</label><input type="text" id="qNom" value="${esc(p.nombre)}" readonly>
+    <div class="row"><div><label class="f">Usuario</label><input type="text" value="${esc(p.username)}" readonly></div><div><label class="f">Faena</label><input type="text" value="${esc(FAENAS[S.faena] || S.faena)}" readonly></div></div>
+    <label class="f">Tipo de consulta</label><select id="qTipo"><option>Consulta general</option><option>Problema con un equipo o camioneta</option><option>Acceso o cuenta de usuario</option><option>Error en la plataforma</option><option>Otro</option></select>
+    <label class="f">Mensaje</label><textarea id="qMsg" rows="6" placeholder="Describe tu consulta con el mayor detalle posible…"></textarea>
+    <div id="qOut"></div><div style="margin-top:12px"><button class="btn" id="qEnv">Enviar consulta</button></div></div>`;
+  $('#qEnv').onclick = async () => {
+    const msg = $('#qMsg').value.trim(), out = $('#qOut');
+    if (msg.length < 5) { out.innerHTML = '<div class="msg err">Escribe tu consulta.</div>'; return; }
+    const b = $('#qEnv'); b.disabled = true; b.textContent = 'Enviando…'; out.innerHTML = '';
+    try {
+      await enviaCorreo('Consulta al administrador – ' + p.nombre, { 'Nombre completo': p.nombre, Usuario: p.username, Rol: ROLES[p.rol] || p.rol, Faena: FAENAS[S.faena] || S.faena, Tipo: $('#qTipo').value, Mensaje: msg, Fecha: new Date().toLocaleString('es-CL') });
+      $('#qMsg').value = ''; b.disabled = false; b.textContent = 'Enviar consulta';
+      out.innerHTML = '<div class="msg ok">✔ Consulta enviada al administrador.</div>';
+    } catch (e) { b.disabled = false; b.textContent = 'Enviar consulta'; out.innerHTML = '<div class="msg err">No se pudo enviar: ' + esc(e.message) + '. Tu mensaje sigue aquí, inténtalo de nuevo.</div>'; }
+  };
 }
 
 /* ---------- Arranque ---------- */
