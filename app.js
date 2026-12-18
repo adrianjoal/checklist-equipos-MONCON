@@ -286,7 +286,7 @@ function vNuevo(v) {
     <label class="f">Momento</label><div class="seg" id="cFase"><button data-f="antes" class="ok ${CL.fase === 'antes' ? 'on' : ''}">Antes del uso</button><button data-f="despues" class="ok ${CL.fase === 'despues' ? 'on' : ''}">Después del uso</button></div>
     <label class="f">Equipo</label><select id="cAct"><option value="">— Selecciona un equipo —</option>${act.map(([id, x]) => `<option value="${id}" ${id === CL.activoId ? 'selected' : ''}>${esc(x.codigo ? x.codigo + ' · ' : '')}${esc(x.nombre)}${(x.fs || /^F\/S/.test(x.estadoInv || '')) ? ' (F/S)' : ''}</option>`).join('')}</select>
     ${!act.length ? '<div class="msg inf">No hay equipos cargados. Un manager debe crearlos en la pestaña Activos.</div>' : ''}
-    <label class="f">Faena / lugar de trabajo</label><input type="text" id="cLugar" value="${esc(CL.lugar || localStorage.getItem('ce_lugar') || '')}" placeholder="Ej: Mina Los Colorados – Planta">
+    <label class="f">Faena / lugar de trabajo</label><input type="text" id="cLugar" value="${esc(CL.lugar || '')}" placeholder="Ej: Mina Los Colorados – Planta">
   </div>
   ${a ? `<div class="card"><h3>Inspección · ${esc(TIPOS[a.tipo] || '')}</h3>${CL.items.map((it, i) => `<div class="item ${it.crit ? 'crit' : ''}" data-i="${i}"><div class="t">${esc(it.t)}${it.crit ? ' <span class="pill p-fs">crítico</span>' : ''}</div>
       <div class="seg"><button class="ok ${it.r === 'ok' ? 'on' : ''}" data-r="ok">✔ OK</button><button class="falla ${it.r === 'falla' ? 'on' : ''}" data-r="falla">✖ Falla</button><button class="na ${it.r === 'na' ? 'on' : ''}" data-r="na">N/A</button></div>
@@ -378,7 +378,6 @@ async function enviar() {
   if (err.length) return alert('Falta completar:\n\n• ' + err.join('\n• '));
   const btn = $('#bEnviar'); btn.disabled = true; btn.textContent = 'Guardando…';
   try {
-    localStorage.setItem('ce_lugar', lugar);
     const id = db.ref(fp('registros/' + S.perfil.uid)).push().key;
     const reg = { faena: S.faena, ts: firebase.database.ServerValue.TIMESTAMP, uid: S.perfil.uid, nombre: S.perfil.nombre, usuario: S.perfil.username, activoId: CL.activoId, activoNombre: a.nombre, activoCodigo: a.codigo || '', tipo: a.tipo, fase: CL.fase, lugar, estado: CL.estado, obs: (CL.obs || '').trim(), items: CL.items.map(i => ({ t: i.t, r: i.r, c: i.c || '', crit: i.crit })), nFotos: CL.fotos.length, fallas: CL.items.filter(i => i.r === 'falla').length, firma: firmaDataUrl() };
     const up = {}; up[fp('registros/' + S.perfil.uid + '/' + id)] = reg; up[fp('fotos/' + S.perfil.uid + '/' + id)] = CL.fotos;
@@ -671,7 +670,7 @@ function vNuevoCam(v) {
     <label class="f">Momento</label><div class="seg" id="vFase"><button data-f="antes" class="ok ${CV.fase === 'antes' ? 'on' : ''}">Salida (antes del uso)</button><button data-f="despues" class="ok ${CV.fase === 'despues' ? 'on' : ''}">Retorno (después del uso)</button></div>
     <label class="f">Camioneta</label><select id="vSel"><option value="">— Selecciona una camioneta —</option>${veh.map(([id, x]) => `<option value="${id}" ${id === CV.vehId ? 'selected' : ''}>${esc(x.codigo)} · ${esc(x.nombre)}</option>`).join('')}</select>
     ${!veh.length ? '<div class="msg inf">No hay camionetas cargadas. Un manager debe crearlas en la pestaña Camionetas.</div>' : ''}
-    <label class="f">Faena / lugar de trabajo</label><input type="text" id="vLugar" value="${esc(CV.lugar || localStorage.getItem('ce_lugar') || '')}" placeholder="Ej: Mina Los Colorados – Planta">
+    <label class="f">Faena / lugar de trabajo</label><input type="text" id="vLugar" value="${esc(CV.lugar || '')}" placeholder="Ej: Mina Los Colorados – Planta">
     <div class="row"><div><label class="f">Kilometraje (km)</label><input type="text" id="vKm" inputmode="numeric" value="${esc(CV.km)}"></div><div><label class="f">Combustible</label><select id="vComb"><option value="">—</option>${COMBUSTIBLE.map(c => `<option ${CV.comb === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div></div>
   ${a ? `<div class="card"><h3>Inspección · ${esc(a.codigo)}</h3>${CV.items.map((it, i) => { const h = it.g !== grupo ? `<div class="muted" style="margin:10px 0 6px;font-weight:700;text-transform:uppercase">${esc(it.g)}</div>` : ''; grupo = it.g; return h + `<div class="item ${it.crit ? 'crit' : ''}" data-i="${i}"><div class="t">${esc(it.t)}${it.crit ? ' <span class="pill p-fs">crítico</span>' : ''}</div>
       <div class="seg"><button class="ok ${it.r === 'ok' ? 'on' : ''}" data-r="ok">✔ OK</button><button class="falla ${it.r === 'falla' ? 'on' : ''}" data-r="falla">✖ Falla</button><button class="na ${it.r === 'na' ? 'on' : ''}" data-r="na">N/A</button></div>
@@ -725,7 +724,6 @@ async function enviarCam() {
   if (err.length) return alert('Falta completar:\n\n• ' + err.join('\n• '));
   const btn = $('#vEnviar'); btn.disabled = true; btn.textContent = 'Guardando…';
   try {
-    localStorage.setItem('ce_lugar', lugar);
     const id = db.ref(fp('registros/' + S.perfil.uid)).push().key;
     const fotos = LADOS.map(l => CV.fotos[l.k]).concat(CV.extras); const labels = LADOS.map(l => l.t).concat(CV.extras.map((_, i) => 'Adicional ' + (i + 1)));
     const reg = { modulo: 'camioneta', faena: S.faena, ts: firebase.database.ServerValue.TIMESTAMP, uid: S.perfil.uid, nombre: S.perfil.nombre, usuario: S.perfil.username, activoId: CV.vehId, activoNombre: a.nombre, activoCodigo: a.codigo, tipo: 'camioneta', fase: CV.fase, lugar, km: CV.km.trim(), comb: CV.comb, estado: CV.estado, obs: (CV.obs || '').trim(), items: CV.items.map(i => ({ t: i.t, r: i.r, c: i.c || '', crit: i.crit })), nFotos: fotos.length, fotosLabels: labels, fallas: CV.items.filter(i => i.r === 'falla').length, firma: firmaDataUrl() };
