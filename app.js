@@ -811,9 +811,10 @@ async function enviaCorreo(asunto, campos, replyTo) {
   if (replyTo) body._replyto = replyTo;
   const r = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(CORREOS[0]), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
+  if (/activat/i.test(j.message || '')) throw new Error('el correo de destino aún no está activado: abre el mensaje de FormSubmit en ' + CORREOS[0] + ' (revisa spam) y pulsa "Activate Form"');
   if (!r.ok || String(j.success) !== 'true') throw new Error(j.message || 'El servicio de correo no respondió.');
 }
-const notifica = (asunto, campos) => { try { enviaCorreo(asunto, campos).catch(() => { }); } catch (_) { } };   // aviso en segundo plano: nunca bloquea el guardado
+const notifica = (asunto, campos) => { try { enviaCorreo(asunto, campos).catch(e => toast('⚠ Guardado, pero el aviso por correo falló: ' + e.message)); } catch (_) { } };   // aviso en segundo plano: nunca bloquea el guardado
 function resumenReg(titulo, reg, extra) {
   const fallas = (reg.items || []).filter(i => i.r === 'falla').map(i => '• ' + i.t + ': ' + (i.c || '')).join('\n');
   return Object.assign({ Formulario: titulo, Trabajador: reg.nombre, Usuario: reg.usuario, Faena: FAENAS[reg.faena] || reg.faena, [reg.modulo === 'camioneta' ? 'Camioneta' : 'Equipo']: reg.activoNombre + (reg.activoCodigo ? ' (' + reg.activoCodigo + ')' : ''), Momento: reg.fase === 'antes' ? 'Antes del uso' : 'Después del uso', Lugar: reg.lugar, 'Estado general': (ESTADOS[reg.estado] || [reg.estado])[0], 'Fallas': reg.fallas ? reg.fallas + '\n' + fallas : 'Sin fallas', Observaciones: reg.obs || '-', Fotos: reg.nFotos, Fecha: new Date().toLocaleString('es-CL') }, extra || {});
