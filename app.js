@@ -14,37 +14,37 @@ const ROLES = { invitado: 'Invitado', intermedio: 'Intermedio', manager: 'Manage
 const ICONO_ESTADO = { operativo: '🟢', observaciones: '🟡', fuera: '🔴' };
 const ESTADOS = { operativo: ['Operativo', 'p-op'], observaciones: ['Operativo con observaciones', 'p-obs'], fuera: ['Operativo con observaciones con prioridad', 'p-fs'] };
 
-// fase: 'ambas' | 'antes' | 'despues'   crit: ítem crítico para la seguridad
+// fase: 'ambas' | 'antes' | 'despues'  
 const COMUNES = [
   { id: 'fis', t: 'Sin golpes ni daños visibles en carcasa / pantalla', fase: 'ambas' },
   { id: 'bat', t: 'Batería con carga suficiente y cargador disponible', fase: 'ambas' },
   { id: 'cab', t: 'Cables, conectores y sensores sin cortes ni desgaste', fase: 'ambas' },
   { id: 'acc', t: 'Accesorios completos según inventario / maletín', fase: 'ambas' },
-  { id: 'cal', t: 'Certificado de calibración vigente', fase: 'antes', crit: true },
+  { id: 'cal', t: 'Certificado de calibración vigente', fase: 'antes' },
   { id: 'lim', t: 'Equipo limpio y guardado en su maletín', fase: 'despues' },
   { id: 'dat', t: 'Datos / mediciones respaldados', fase: 'despues' },
   { id: 'nov', t: 'Novedades o fallas informadas al supervisor', fase: 'despues' }
 ];
 const ESPECIFICOS = {
   vibraciones: [
-    { id: 'v1', t: 'Acelerómetro y base magnética sin daño ni suciedad', fase: 'ambas', crit: true },
+    { id: 'v1', t: 'Acelerómetro y base magnética sin daño ni suciedad', fase: 'ambas' },
     { id: 'v2', t: 'Cable coaxial sin cortes; conectores firmes', fase: 'ambas' },
     { id: 'v3', t: 'Tacómetro / cinta reflectante disponible', fase: 'antes' },
-    { id: 'v4', t: 'Colector de datos enciende y reconoce sensor', fase: 'antes', crit: true }
+    { id: 'v4', t: 'Colector de datos enciende y reconoce sensor', fase: 'antes' }
   ],
   termografia: [
-    { id: 't1', t: 'Lente limpio, sin rayas ni humedad', fase: 'ambas', crit: true },
+    { id: 't1', t: 'Lente limpio, sin rayas ni humedad', fase: 'ambas' },
     { id: 't2', t: 'Tarjeta de memoria con espacio disponible', fase: 'antes' },
     { id: 't3', t: 'Parámetros (emisividad, temp. reflejada) configurados', fase: 'antes' },
     { id: 't4', t: 'Tapa de lente colocada para el transporte', fase: 'despues' }
   ],
   end: [
-    { id: 'e1', t: 'Transductor / sonda sin desgaste ni daño', fase: 'ambas', crit: true },
+    { id: 'e1', t: 'Transductor / sonda sin desgaste ni daño', fase: 'ambas' },
     { id: 'e2', t: 'Bloque patrón y acoplante disponibles', fase: 'antes' },
-    { id: 'e3', t: 'Verificación con patrón dentro de tolerancia', fase: 'antes', crit: true }
+    { id: 'e3', t: 'Verificación con patrón dentro de tolerancia', fase: 'antes' }
   ],
   lubricantes: [
-    { id: 'l1', t: 'Bomba de extracción operativa, sin fugas', fase: 'ambas', crit: true },
+    { id: 'l1', t: 'Bomba de extracción operativa, sin fugas', fase: 'ambas' },
     { id: 'l2', t: 'Mangueras limpias, sin contaminación cruzada', fase: 'ambas' },
     { id: 'l3', t: 'Botellas de muestra limpias y rotuladas', fase: 'antes' },
     { id: 'l4', t: 'Muestras identificadas y selladas', fase: 'despues' }
@@ -318,18 +318,16 @@ function pintaInicio(v) {
     const sinEq = eq.filter(x => !idsHoy.has(x.id)), sinVe = ve.filter(x => !idsHoy.has(x.id));
     const cumpl = flota.length ? Math.round(flota.filter(x => idsHoy.has(x.id)).length / flota.length * 100) : 0;
     const fuera = flota.filter(x => est(x) === 'fuera');
-    const crit = regs.filter(r => r.ts >= ahora - 2 * DIA && (r.items || []).some(i => i.r === 'falla' && i.crit));
     const porActivo = {}; r30.filter(r => r.fallas).forEach(r => { const k = r.activoNombre + (r.activoCodigo ? ' · ' + r.activoCodigo : ''); porActivo[k] = (porActivo[k] || 0) + 1; });
     const recurr = Object.entries(porActivo).filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]);
     const pend = S.usersInicio ? Object.values(S.usersInicio).filter(u => u.estado === 'pendiente' && (S.perfil.faena === 'todas' || u.faena === S.perfil.faena)).length : 0;
     const al = [];
     if (fuera.length) al.push(['r', '🔴', `<b>${fuera.length} activo(s) operativo(s) con observaciones con prioridad</b><small>${lista(fuera.map(x => x.a.nombre + (x.a.codigo ? ' · ' + x.a.codigo : '')), 4)}</small>`, 'equipos:registros']);
-    if (crit.length) al.push(['r', '⛔', `<b>${crit.length} checklist(s) con falla crítica en las últimas 48 h</b><small>${lista([...new Set(crit.map(r => r.activoNombre))], 4)}</small>`, 'equipos:registros']);
     if (recurr.length) al.push(['a', '🔁', `<b>Falla recurrente en ${recurr.length} activo(s)</b><small>${lista(recurr.map(([k, n]) => k + ' (' + n + ' registros con fallas / 30 días)'), 3)}</small>`, 'equipos:registros']);
     if (sinEq.length) al.push(['i', '⏱', `<b>${sinEq.length} equipo(s) sin checklist hoy</b><small>${lista(sinEq.map(x => x.a.nombre), 4)}</small>`, 'equipos:registros']);
     if (sinVe.length) al.push(['i', '⏱', `<b>${sinVe.length} camioneta(s) sin checklist hoy</b><small>${lista(sinVe.map(x => x.a.nombre), 4)}</small>`, 'camionetas:registros']);
     if (pend) al.push(['i', '👤', `<b>${pend} solicitud(es) de acceso por validar</b>`, 'usuarios:usuarios']);
-    const alertas = al.length ? al.map(([n, ic, t, go]) => `<button class="al ${n}" data-go="${go}"><span class="ai">${ic}</span><span>${t}</span><span class="go">Ver ›</span></button>`).join('') : '<div class="msg ok">✔ Sin alertas: no hay activos con observaciones prioritarias ni fallas críticas recientes.</div>';
+    const alertas = al.length ? al.map(([n, ic, t, go]) => `<button class="al ${n}" data-go="${go}"><span class="ai">${ic}</span><span>${t}</span><span class="go">Ver ›</span></button>`).join('') : '<div class="msg ok">✔ Sin alertas: no hay activos con observaciones prioritarias ni fallas recurrentes.</div>';
     const cuenta = (lst) => { const m = {}; lst.forEach(r => (r.items || []).forEach(i => { if (i.r === 'falla') m[i.t] = (m[i.t] || 0) + 1; })); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6); };
     const camCards = ve.length ? `<div class="card"><h3>Estado de camionetas</h3><div class="vg">${ve.map(x => { const u = ultimo[x.id], e = est(x), c = COL[e] || COL.sin; return `<div class="vcard" style="--c:${c}"><b>${esc(x.a.nombre)}</b><span class="muted">${esc(x.a.codigo || '')}</span><div style="margin:6px 0">${u ? pill(e) : '<span class="muted">Sin registros</span>'}</div><div class="muted">${u ? 'Última revisión ' + hace(u.ts) + (u.km ? ' · ' + esc(Number(String(u.km).replace(',', '.')).toLocaleString('es-CL')) + ' km' : '') : 'Aún sin checklist'}</div></div>`; }).join('')}</div></div>` : '';
     html += acc + `<div class="card"><h3>Requiere atención</h3>${alertas}</div>
@@ -357,14 +355,14 @@ function vNuevo(v) {
   const a = S.activos[CL.activoId];
   if (CL.activoId && !a) CL.activoId = '';
   const items = a ? itemsPara(a.tipo, CL.fase) : [];
-  if (CL.items.length !== items.length || CL.items.some((x, i) => x.id !== items[i].id)) CL.items = items.map(i => ({ id: i.id, t: i.t, crit: !!i.crit, r: '', c: '' }));
+  if (CL.items.length !== items.length || CL.items.some((x, i) => x.id !== items[i].id)) CL.items = items.map(i => ({ id: i.id, t: i.t, r: '', c: '' }));
   v.innerHTML = `<div class="card"><h2>Checklist de uso de equipo</h2>
     <label class="f">Momento</label><div class="seg" id="cFase"><button data-f="antes" class="ok ${CL.fase === 'antes' ? 'on' : ''}">Antes del uso</button><button data-f="despues" class="ok ${CL.fase === 'despues' ? 'on' : ''}">Después del uso</button></div>
     <label class="f">Equipo</label><select id="cAct"><option value="">— Selecciona un equipo —</option>${act.map(([id, x]) => `<option value="${id}" ${id === CL.activoId ? 'selected' : ''}>${esc(x.codigo ? x.codigo + ' · ' : '')}${esc(x.nombre)}${(x.fs || /^F\/S/.test(x.estadoInv || '')) ? ' (F/S)' : ''}</option>`).join('')}</select>
     ${!act.length ? '<div class="msg inf">No hay equipos cargados. Un manager debe crearlos en la pestaña Activos.</div>' : ''}
     <label class="f">Faena / lugar de trabajo</label><input type="text" id="cLugar" value="${esc(CL.lugar || '')}" placeholder="Ej: Mina Los Colorados – Planta">
   </div>
-  ${a ? `<div class="card"><h3>Inspección · ${esc(TIPOS[a.tipo] || '')}</h3>${CL.items.map((it, i) => `<div class="item ${it.crit ? 'crit' : ''}" data-i="${i}"><div class="t">${esc(it.t)}${it.crit ? ' <span class="pill p-fs">crítico</span>' : ''}</div>
+  ${a ? `<div class="card"><h3>Inspección · ${esc(TIPOS[a.tipo] || '')}</h3>${CL.items.map((it, i) => `<div class="item " data-i="${i}"><div class="t">${esc(it.t)}</div>
       <div class="seg"><button class="ok ${it.r === 'ok' ? 'on' : ''}" data-r="ok">✔ OK</button><button class="falla ${it.r === 'falla' ? 'on' : ''}" data-r="falla">✖ Falla</button><button class="na ${it.r === 'na' ? 'on' : ''}" data-r="na">N/A</button></div>
       ${it.r === 'falla' ? `<input type="text" class="cm" placeholder="Describe la falla (opcional)" value="${esc(it.c)}">` : ''}</div>`).join('')}</div>
     <div class="card"><h3>Fotos del equipo <span class="muted">(mín. 1, máx. ${OPT.maxFotos || 6})</span></h3>
@@ -395,7 +393,7 @@ function vNuevo(v) {
 function sugerirEstado() {
   const f = CL.items.filter(i => i.r === 'falla');
   if (!f.length) { if (!CL.estado || CL.estado !== 'operativo') CL.estado = CL.items.every(i => i.r) ? 'operativo' : CL.estado; return; }
-  CL.estado = f.some(i => i.crit) ? 'fuera' : 'observaciones';
+  CL.estado = 'observaciones';
 }
 function pintaThumbs() {
   const t = $('#thumbs'); if (!t) return;
@@ -453,7 +451,7 @@ async function enviar() {
   const btn = $('#bEnviar'); btn.disabled = true; btn.textContent = 'Guardando…';
   try {
     const id = db.ref(fp('registros/' + S.perfil.uid)).push().key;
-    const reg = { faena: S.faena, ts: firebase.database.ServerValue.TIMESTAMP, uid: S.perfil.uid, nombre: S.perfil.nombre, usuario: S.perfil.username, activoId: CL.activoId, activoNombre: a.nombre, activoCodigo: a.codigo || '', tipo: a.tipo, fase: CL.fase, lugar, estado: CL.estado, obs: (CL.obs || '').trim(), items: CL.items.map(i => ({ t: i.t, r: i.r, c: i.c || '', crit: i.crit })), nFotos: CL.fotos.length, fallas: CL.items.filter(i => i.r === 'falla').length, firma: firmaDataUrl() };
+    const reg = { faena: S.faena, ts: firebase.database.ServerValue.TIMESTAMP, uid: S.perfil.uid, nombre: S.perfil.nombre, usuario: S.perfil.username, activoId: CL.activoId, activoNombre: a.nombre, activoCodigo: a.codigo || '', tipo: a.tipo, fase: CL.fase, lugar, estado: CL.estado, obs: (CL.obs || '').trim(), items: CL.items.map(i => ({ t: i.t, r: i.r, c: i.c || '' })), nFotos: CL.fotos.length, fallas: CL.items.filter(i => i.r === 'falla').length, firma: firmaDataUrl() };
     const up = {}; up[fp('registros/' + S.perfil.uid + '/' + id)] = reg; up[fp('fotos/' + S.perfil.uid + '/' + id)] = CL.fotos;
     await db.ref().update(up);
     Object.assign(CL, { activoId: '', items: [], fotos: [], firmado: false, estado: '', obs: '' }); S.registros = null;
@@ -500,7 +498,7 @@ async function detalle(r) {
   root.innerHTML = `<div class="modal"><div class="box"><div class="row noprint"><button class="btn ghost sm" id="mC">← Cerrar</button><button class="btn sm" id="mP">🖨 Imprimir / PDF</button>${esManager() ? '<button class="btn red sm" id="mD">Eliminar</button>' : ''}</div>
     <h2 style="color:var(--azul);margin-bottom:4px">Checklist ${r.fase === 'antes' ? 'ANTES' : 'DESPUÉS'} del uso</h2><div class="muted">${esc(OPT.nombreEmpresa || '')} · ${fmt(r.ts)}</div>
     <p><b>${esc(r.activoNombre)}</b> (${esc(r.activoCodigo)}) · ${esc(TIPOS[r.tipo] || '')}<br>${r.modulo === 'camioneta' ? 'Km: ' + esc(r.km) + ' · Combustible: ' + esc(r.comb) + '<br>' : ''}Lugar: ${esc(r.lugar)}<br>Trabajador: ${esc(r.nombre)} (${esc(r.usuario)})<br>Estado: ${pill(r.estado)}</p>
-    <table><tbody>${(r.items || []).map(i => `<tr><td>${esc(i.t)}${i.crit ? ' <span class="pill p-fs">crítico</span>' : ''}${i.c ? `<div class="muted">↳ ${esc(i.c)}</div>` : ''}</td><td><b style="color:${i.r === 'ok' ? 'var(--ok)' : i.r === 'falla' ? 'var(--rojo)' : 'var(--mut)'}">${i.r === 'ok' ? 'OK' : i.r === 'falla' ? 'FALLA' : 'N/A'}</b></td></tr>`).join('')}</tbody></table>
+    <table><tbody>${(r.items || []).map(i => `<tr><td>${esc(i.t)}${i.c ? `<div class="muted">↳ ${esc(i.c)}</div>` : ''}</td><td><b style="color:${i.r === 'ok' ? 'var(--ok)' : i.r === 'falla' ? 'var(--rojo)' : 'var(--mut)'}">${i.r === 'ok' ? 'OK' : i.r === 'falla' ? 'FALLA' : 'N/A'}</b></td></tr>`).join('')}</tbody></table>
     ${r.obs ? `<p><b>Observaciones:</b> ${esc(r.obs)}</p>` : ''}
     <h3 style="color:var(--azul)">Fotos</h3><div class="thumbs" id="mF"><span class="muted">Cargando fotos…</span></div>
     <h3 style="color:var(--azul)">Firma del trabajador</h3>${r.firma ? `<img src="${r.firma}" style="max-width:320px;width:100%;border:1px solid var(--bd);border-radius:10px">` : '<span class="muted">Sin firma</span>'}<div class="muted">${esc(r.nombre)} · ${fmt(r.ts)}</div></div></div>`;
@@ -582,18 +580,18 @@ const LADOS = [
   { k: 'der', t: 'Lateral derecho (pasajero)', tip: 'Párate a 3–4 m, a la altura de la puerta del pasajero. Debe verse el costado completo, de punta a punta.' }
 ];
 const ITEMS_CAM = [
-  { id: 'neu', g: 'Seguridad', t: 'Neumáticos con presión y desgaste adecuados (incluye repuesto)', fase: 'ambas', crit: true },
-  { id: 'fre', g: 'Seguridad', t: 'Frenos y freno de mano funcionan correctamente', fase: 'antes', crit: true },
+  { id: 'neu', g: 'Seguridad', t: 'Neumáticos con presión y desgaste adecuados (incluye repuesto)', fase: 'ambas' },
+  { id: 'fre', g: 'Seguridad', t: 'Frenos y freno de mano funcionan correctamente', fase: 'antes' },
   { id: 'dir', g: 'Seguridad', t: 'Dirección sin juego ni ruidos anormales', fase: 'antes' },
-  { id: 'luc', g: 'Seguridad', t: 'Luces (bajas, altas, freno, retroceso, intermitentes) funcionando', fase: 'ambas', crit: true },
-  { id: 'cin', g: 'Seguridad', t: 'Cinturones de seguridad en buen estado', fase: 'antes', crit: true },
+  { id: 'luc', g: 'Seguridad', t: 'Luces (bajas, altas, freno, retroceso, intermitentes) funcionando', fase: 'ambas' },
+  { id: 'cin', g: 'Seguridad', t: 'Cinturones de seguridad en buen estado', fase: 'antes' },
   { id: 'bal', g: 'Seguridad', t: 'Baliza, antena/banderín y alarma de retroceso operativos', fase: 'ambas' },
-  { id: 'ext', g: 'Seguridad', t: 'Extintor vigente y botiquín disponibles', fase: 'antes', crit: true },
+  { id: 'ext', g: 'Seguridad', t: 'Extintor vigente y botiquín disponibles', fase: 'antes' },
   { id: 'kit', g: 'Seguridad', t: 'Gata, llave de ruedas y triángulos disponibles', fase: 'antes' },
   { id: 'par', g: 'Visibilidad y tablero', t: 'Parabrisas sin fisuras y limpiaparabrisas operativos', fase: 'ambas' },
   { id: 'esp', g: 'Visibilidad y tablero', t: 'Espejos retrovisores completos y regulados', fase: 'antes' },
   { id: 'vid', g: 'Visibilidad y tablero', t: 'Espejos y vidrios limpios', fase: 'ambas' },
-  { id: 'tab', g: 'Visibilidad y tablero', t: 'Tablero sin alertas encendidas y bocina operativa', fase: 'antes', crit: true },
+  { id: 'tab', g: 'Visibilidad y tablero', t: 'Tablero sin alertas encendidas y bocina operativa', fase: 'antes' },
   { id: 'niv', g: 'Niveles y documentos', t: 'Niveles de aceite, refrigerante y líquido de frenos correctos', fase: 'antes' },
   { id: 'doc', g: 'Niveles y documentos', t: 'Documentación vigente (revisión técnica, permiso de circulación, seguro)', fase: 'antes' },
   { id: 'car', g: 'Carrocería y limpieza', t: 'Carrocería sin daños nuevos (comparar con las fotos)', fase: 'ambas' },
@@ -738,7 +736,7 @@ function vNuevoCam(v) {
   const veh = Object.entries(S.vehiculos || {}).filter(([, a]) => a.activo !== false);
   const a = S.vehiculos[CV.vehId]; if (CV.vehId && !a) CV.vehId = '';
   const items = ITEMS_CAM.filter(i => i.fase === 'ambas' || i.fase === CV.fase);
-  if (CV.items.length !== items.length || CV.items.some((x, i) => x.id !== items[i].id)) CV.items = items.map(i => ({ id: i.id, g: i.g, t: i.t, crit: !!i.crit, r: '', c: '' }));
+  if (CV.items.length !== items.length || CV.items.some((x, i) => x.id !== items[i].id)) CV.items = items.map(i => ({ id: i.id, g: i.g, t: i.t, r: '', c: '' }));
   let grupo = '';
   v.innerHTML = `<div class="card"><h2>Check list de camioneta</h2>
     <label class="f">Momento</label><div class="seg" id="vFase"><button data-f="antes" class="ok ${CV.fase === 'antes' ? 'on' : ''}">Salida (antes del uso)</button><button data-f="despues" class="ok ${CV.fase === 'despues' ? 'on' : ''}">Retorno (después del uso)</button></div>
@@ -746,7 +744,7 @@ function vNuevoCam(v) {
     ${!veh.length ? '<div class="msg inf">No hay camionetas cargadas. Un manager debe crearlas en la pestaña Camionetas.</div>' : ''}
     <label class="f">Faena / lugar de trabajo</label><input type="text" id="vLugar" value="${esc(CV.lugar || '')}" placeholder="Ej: Mina Los Colorados – Planta">
     <div class="row"><div><label class="f">Kilometraje (km)</label><input type="text" id="vKm" inputmode="numeric" value="${esc(CV.km)}"></div><div><label class="f">Combustible</label><select id="vComb"><option value="">—</option>${COMBUSTIBLE.map(c => `<option ${CV.comb === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div></div>
-  ${a ? `<div class="card"><h3>Inspección · ${esc(a.codigo)}</h3>${CV.items.map((it, i) => { const h = it.g !== grupo ? `<div class="muted" style="margin:10px 0 6px;font-weight:700;text-transform:uppercase">${esc(it.g)}</div>` : ''; grupo = it.g; return h + `<div class="item ${it.crit ? 'crit' : ''}" data-i="${i}"><div class="t">${esc(it.t)}${it.crit ? ' <span class="pill p-fs">crítico</span>' : ''}</div>
+  ${a ? `<div class="card"><h3>Inspección · ${esc(a.codigo)}</h3>${CV.items.map((it, i) => { const h = it.g !== grupo ? `<div class="muted" style="margin:10px 0 6px;font-weight:700;text-transform:uppercase">${esc(it.g)}</div>` : ''; grupo = it.g; return h + `<div class="item " data-i="${i}"><div class="t">${esc(it.t)}</div>
       <div class="seg"><button class="ok ${it.r === 'ok' ? 'on' : ''}" data-r="ok">✔ OK</button><button class="falla ${it.r === 'falla' ? 'on' : ''}" data-r="falla">✖ Falla</button><button class="na ${it.r === 'na' ? 'on' : ''}" data-r="na">N/A</button></div>
       ${it.r === 'falla' ? `<input type="text" class="cm" placeholder="Describe la falla (opcional)" value="${esc(it.c)}">` : ''}</div>`; }).join('')}</div>
     <div class="card"><h3>Fotografías de los 4 lados <span class="muted">(obligatorias)</span></h3>
@@ -767,7 +765,7 @@ function vNuevoCam(v) {
   if (!a) return;
   v.querySelectorAll('.item').forEach(el => {
     const i = +el.dataset.i;
-    el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { CV.items[i].r = b.dataset.r; if (b.dataset.r !== 'falla') CV.items[i].c = ''; const f = CV.items.filter(x => x.r === 'falla'); if (f.length) CV.estado = f.some(x => x.crit) ? 'fuera' : 'observaciones'; else if (CV.items.every(x => x.r)) CV.estado = 'operativo'; const y = window.scrollY; vNuevoCam(v); window.scrollTo(0, y); });
+    el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { CV.items[i].r = b.dataset.r; if (b.dataset.r !== 'falla') CV.items[i].c = ''; const f = CV.items.filter(x => x.r === 'falla'); if (f.length) CV.estado = 'observaciones'; else if (CV.items.every(x => x.r)) CV.estado = 'operativo'; const y = window.scrollY; vNuevoCam(v); window.scrollTo(0, y); });
     const cm = el.querySelector('.cm'); if (cm) cm.oninput = () => { CV.items[i].c = cm.value; };
   });
   let destino = null;
@@ -798,7 +796,7 @@ async function enviarCam() {
   try {
     const id = db.ref(fp('registros/' + S.perfil.uid)).push().key;
     const fotos = LADOS.map(l => CV.fotos[l.k]).concat(CV.extras); const labels = LADOS.map(l => l.t).concat(CV.extras.map((_, i) => 'Adicional ' + (i + 1)));
-    const reg = { modulo: 'camioneta', faena: S.faena, ts: firebase.database.ServerValue.TIMESTAMP, uid: S.perfil.uid, nombre: S.perfil.nombre, usuario: S.perfil.username, activoId: CV.vehId, activoNombre: a.nombre, activoCodigo: a.codigo, tipo: 'camioneta', fase: CV.fase, lugar, km: CV.km.trim(), comb: CV.comb, estado: CV.estado, obs: (CV.obs || '').trim(), items: CV.items.map(i => ({ t: i.t, r: i.r, c: i.c || '', crit: i.crit })), nFotos: fotos.length, fotosLabels: labels, fallas: CV.items.filter(i => i.r === 'falla').length, firma: firmaDataUrl() };
+    const reg = { modulo: 'camioneta', faena: S.faena, ts: firebase.database.ServerValue.TIMESTAMP, uid: S.perfil.uid, nombre: S.perfil.nombre, usuario: S.perfil.username, activoId: CV.vehId, activoNombre: a.nombre, activoCodigo: a.codigo, tipo: 'camioneta', fase: CV.fase, lugar, km: CV.km.trim(), comb: CV.comb, estado: CV.estado, obs: (CV.obs || '').trim(), items: CV.items.map(i => ({ t: i.t, r: i.r, c: i.c || '' })), nFotos: fotos.length, fotosLabels: labels, fallas: CV.items.filter(i => i.r === 'falla').length, firma: firmaDataUrl() };
     const up = {}; up[fp('registros/' + S.perfil.uid + '/' + id)] = reg; up[fp('fotos/' + S.perfil.uid + '/' + id)] = fotos;
     await db.ref().update(up);
     Object.assign(CV, { vehId: '', items: [], fotos: {}, extras: [], km: '', comb: '', estado: '', obs: '' }); S.registros = null;
@@ -819,7 +817,7 @@ async function enviaCorreo(asunto, campos, replyTo) {
 }
 const notifica = (asunto, campos) => { try { enviaCorreo(asunto, campos).catch(() => { }); } catch (_) { } };   // aviso en segundo plano: nunca bloquea el guardado
 function resumenReg(titulo, reg, extra) {
-  const fallas = (reg.items || []).filter(i => i.r === 'falla').map(i => '• ' + i.t + (i.crit ? ' (CRÍTICO)' : '') + ': ' + (i.c || '')).join('\n');
+  const fallas = (reg.items || []).filter(i => i.r === 'falla').map(i => '• ' + i.t + ': ' + (i.c || '')).join('\n');
   return Object.assign({ Formulario: titulo, Trabajador: reg.nombre, Usuario: reg.usuario, Faena: FAENAS[reg.faena] || reg.faena, [reg.modulo === 'camioneta' ? 'Camioneta' : 'Equipo']: reg.activoNombre + (reg.activoCodigo ? ' (' + reg.activoCodigo + ')' : ''), Momento: reg.fase === 'antes' ? 'Antes del uso' : 'Después del uso', Lugar: reg.lugar, 'Estado general': (ESTADOS[reg.estado] || [reg.estado])[0], 'Fallas': reg.fallas ? reg.fallas + '\n' + fallas : 'Sin fallas', Observaciones: reg.obs || '-', Fotos: reg.nFotos, Fecha: new Date().toLocaleString('es-CL') }, extra || {});
 }
 async function vConsulta(v) {
