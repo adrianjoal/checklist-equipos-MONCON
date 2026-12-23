@@ -813,8 +813,9 @@ async function enviaCorreo(asunto, campos, replyTo) {
   const j = await r.json().catch(() => ({}));
   if (/activat/i.test(j.message || '')) throw new Error('el correo de destino aún no está activado: abre el mensaje de FormSubmit en ' + CORREOS[0] + ' (revisa spam) y pulsa "Activate Form"');
   if (!r.ok || String(j.success) !== 'true') throw new Error(j.message || 'El servicio de correo no respondió.');
+  return j;
 }
-const notifica = (asunto, campos) => { try { enviaCorreo(asunto, campos).catch(e => toast('⚠ Guardado, pero el aviso por correo falló: ' + e.message)); } catch (_) { } };   // aviso en segundo plano: nunca bloquea el guardado
+const notifica = (asunto, campos) => { try { enviaCorreo(asunto, campos).then(() => setTimeout(() => toast('📧 Aviso enviado a ' + CORREOS.join(', ') + ' (si no llega, revisa spam)'), 1800)).catch(e => setTimeout(() => toast('⚠ Guardado, pero el aviso por correo falló: ' + e.message), 1800)); } catch (_) { } };   // aviso en segundo plano: nunca bloquea el guardado
 function resumenReg(titulo, reg, extra) {
   const fallas = (reg.items || []).filter(i => i.r === 'falla').map(i => '• ' + i.t + ': ' + (i.c || '')).join('\n');
   return Object.assign({ Formulario: titulo, Trabajador: reg.nombre, Usuario: reg.usuario, Faena: FAENAS[reg.faena] || reg.faena, [reg.modulo === 'camioneta' ? 'Camioneta' : 'Equipo']: reg.activoNombre + (reg.activoCodigo ? ' (' + reg.activoCodigo + ')' : ''), Momento: reg.fase === 'antes' ? 'Antes del uso' : 'Después del uso', Lugar: reg.lugar, 'Estado general': (ESTADOS[reg.estado] || [reg.estado])[0], 'Fallas': reg.fallas ? reg.fallas + '\n' + fallas : 'Sin fallas', Observaciones: reg.obs || '-', Fotos: reg.nFotos, Fecha: new Date().toLocaleString('es-CL') }, extra || {});
@@ -826,7 +827,16 @@ async function vConsulta(v) {
     <div class="row"><div><label class="f">Usuario</label><input type="text" value="${esc(p.username)}" readonly></div><div><label class="f">Faena</label><input type="text" value="${esc(FAENAS[S.faena] || S.faena)}" readonly></div></div>
     <label class="f">Tipo de consulta</label><select id="qTipo"><option>Consulta general</option><option>Problema con un equipo o camioneta</option><option>Acceso o cuenta de usuario</option><option>Error en la plataforma</option><option>Otro</option></select>
     <label class="f">Mensaje</label><textarea id="qMsg" rows="6" placeholder="Describe tu consulta con el mayor detalle posible…"></textarea>
-    <div id="qOut"></div><div style="margin-top:12px"><button class="btn" id="qEnv">Enviar consulta</button></div></div>`;
+    <div id="qOut"></div><div style="margin-top:12px"><button class="btn" id="qEnv">Enviar consulta</button></div></div>
+    ${esManager() ? '<div class="card"><h3>Diagnóstico de correo</h3><p class="muted">Envía un correo de prueba a ' + esc(CORREOS.join(', ')) + ' y muestra la respuesta exacta del servicio.</p><div id="tOut"></div><button class="btn ghost" id="tEnv">Enviar correo de prueba</button></div>' : ''}`;
+  const tb = $('#tEnv'); if (tb) tb.onclick = async () => {
+    const o = $('#tOut'); tb.disabled = true; o.innerHTML = '<div class="msg">Enviando…</div>';
+    try {
+      const r = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(CORREOS[0]), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ _subject: '🟢 Prueba de aviso – Control de Equipos', _template: 'table', _captcha: 'false', Mensaje: 'Correo de prueba enviado por ' + S.perfil.nombre, Fecha: new Date().toLocaleString('es-CL') }) });
+      const t = await r.text(); o.innerHTML = '<div class="msg ' + (r.ok ? 'ok' : 'err') + '">Respuesta del servicio (HTTP ' + r.status + '):<br><code style="word-break:break-all">' + esc(t.slice(0, 500)) + '</code></div>';
+    } catch (e) { o.innerHTML = '<div class="msg err">No se pudo contactar al servicio de correo: ' + esc(e.message) + '</div>'; }
+    tb.disabled = false;
+  };
   $('#qEnv').onclick = async () => {
     const msg = $('#qMsg').value.trim(), out = $('#qOut');
     if (msg.length < 5) { out.innerHTML = '<div class="msg err">Escribe tu consulta.</div>'; return; }
